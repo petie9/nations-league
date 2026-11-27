@@ -1,0 +1,275 @@
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { getStandingsRankings } from "../api/overview.js";
+import { getAppConfig, getVenueMatches, getVenues } from "../api/venues.js";
+import { createCountryPicker } from "../components/countryPicker.js";
+import { createStandingsHistoryChart } from "../components/standingsHistoryChart.js";
+import {
+  createVenueMarkerViewModel,
+  createVenueViewModel,
+  getMapTileFailureMessage,
+  groupVenuesByLocation,
+  isVenueHighlightedForTeam,
+  selectVenue,
+} from "../utils/venues.js";
+
+function node(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function venueLabel(venue) {
+  const place = [venue.city, venue.countryCode].filter(Boolean).join(", ");
+  return place ? `${venue.stadiumName} — ${place}` : venue.stadiumName;
+}
+
+function outcomeRing(viewModel) {
+  const ring = node("span", "venue-outcome-ring");
+  if (viewModel.ringGradient) {
+    ring.style.setProperty("--venue-outcome-gradient", viewModel.ringGradient);
+  } else {
+    ring.classList.add("venue-outcome-ring-empty");
+  }
+  ring.append(node("span", "venue-marker-label", viewModel.groupCodes.join(" · ")));
+  ring.setAttribute("aria-hidden", "true");
+  return ring;
+}
+
+function matchItem(match) {
+  const item = node("li", "venue-match");
+  const teams = `${match.homeTeam.teamName} ${match.homeScore}–${match.awayScore} ${match.awayTeam.teamName}`;
+  const title = node("strong", "", teams);
+  const details = node(
+    "span",
+    "",
+    `${match.kickoffDate}${match.attendance === null ? "" : ` · Attendance ${new Intl.NumberFormat("en").format(match.attendance)}`}`,
+  );
+  item.append(title, details);
+  return item;
+}
+
+function venuePopup(venues, select) {
+  const popup = node("div", "map-popup");
+  for (const venue of venues) {
+    const viewModel = createVenueMarkerViewModel(venue);
+    const row = node("div", "map-popup-venue");
+    row.append(outcomeRing(viewModel));
+    const details = node("span", "map-popup-details");
+    details.append(
+      node("strong", "", venue.stadiumName),
+      node("span", "", venueLabel(venue)),
+      node("span", "", `Groups: ${viewModel.groupCodes.length ? viewModel.groupCodes.join(", ") : "unavailable"}`),
+      node("span", "", viewModel.outcomeSummary),
+    );
+    const button = node("button", "map-popup-select", "View matches");
+    button.type = "button";
+    button.addEventListener("click", () => select(venue.venueId));
+    row.append(details, button);
+    popup.append(row);
+  }
+  return popup;
+}
+
+function venueOutcomeDetails(venue) {
+  const viewModel = createVenueMarkerViewModel(venue);
+  const details = node("div", "venue-outcome-details");
+  details.append(
+    node("p", "", `Groups: ${viewModel.groupCodes.length ? viewModel.groupCodes.join(", ") : "unavailable"}`),
+    node("p", "", viewModel.outcomeSummary),
+  );
+  return details;
+}
+
+export async function renderVenuesView(container) {
+  const section = node("section", "view view-venues");
+  section.append(node("p", "eyebrow", "Geographic exploration"));
+  section.append(node("h1", "view-title", "Stadiums and venues"));
+  section.append(node(
+    "p",
+    "view-intro",
+    "Explore host cities, home results, group codes, and completed matches associated with each stadium.",
+  ));
+  const layout = node("div", "venue-layout");
+  const mapColumn = node("section", "panel venue-map-panel");
+  mapColumn.append(node("h2", "", "Venue map"));
+  const teamFilter = node("div", "venue-team-filter");
+  const pickerHost = node("div", "country-picker-host");
+  teamFilter.append(pickerHost);
+  const mapStatus = node("p", "view-status");
+  mapStatus.setAttribute("role", "status");
+  const mapHost = node("div", "venue-map");
+  mapHost.setAttribute("aria-label", "Map of approximate host-city match venues");
+  mapColumn.append(teamFilter, mapStatus, mapHost);
+
+  const listColumn = node("section", "panel venue-list-panel");
+  listColumn.append(node("h2", "", "Venue list"));
+  const venueList = node("ul", "venue-list");
+  const detail = node("section", "venue-detail");
+  detail.setAttribute("aria-live", "polite");
+  listColumn.append(venueList, detail);
+  layout.append(mapColumn, listColumn);
+  const chartHost = node("div", "standings-history-host");
+  section.append(layout, chartHost);
+  container.replaceChildren(section);
+
+  const [venueResponse, appConfig] = await Promise.all([getVenues(), getAppConfig()]);
+  const venues = venueResponse.data;
+  const mapMessages = [];
+  function addMapMessage(message, isError = false) {
+    mapMessages.push(message);
+    mapStatus.textContent = mapMessages.join(" ");
+    if (isError) mapStatus.classList.add("status-error");
+  }
+
+  let rankings = { groups: [] };
+  try {
+    rankings = (await getStandingsRankings()).data;
+  } catch (error) {
+    addMapMessage(error.message, true);
+  }
+
+  const map = L.map(mapHost, { scrollWheelZoom: true }).setView([49.5, 15], 4);
+  const markers = new Map();
+  let selectedTeamId = null;
+  let venueDetailVersion = 0;
+  const tileLayer = L.tileLayer(appConfig.mapTileUrl, {
+    attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>",
+    maxZoom: 18,
+  });
+  let tileFailed = false;
+  tileLayer.on("tileerror", () => {
+    if (!tileFailed) addMapMessage(getMapTileFailureMessage(), true);
+    tileFailed = true;
+  });
+  tileLayer.addTo(map);
+
+  const historyChart = createStandingsHistoryChart(chartHost);
+  historyChart.clear();
+  function updateTeamHighlights() {
+    for (const button of section.querySelectorAll(".venue-select, .venue-map-marker")) {
+      const venue = selectVenue(venues, button.dataset.venueId);
+      const highlighted = selectedTeamId !== null && isVenueHighlightedForTeam(venue, selectedTeamId);
+      button.classList.toggle("team-highlight", highlighted);
+      button.classList.toggle("team-muted", selectedTeamId !== null && !highlighted);
+    }
+  }
+
+  createCountryPicker(pickerHost, (team) => {
+    selectedTeamId = team?.teamId ?? null;
+    updateTeamHighlights();
+    if (team) {
+      historyChart.show(team);
+    } else {
+      historyChart.clear();
+    }
+  }).setRankings(rankings);
+
+  if (!venues.some((venue) => createVenueViewModel(venue).canShowMarker)) {
+    addMapMessage("No verified approximate city locations are available for these venues.");
+  }
+
+  async function select(venueId) {
+    const venue = selectVenue(venues, venueId);
+    if (!venue) return;
+    const requestVersion = ++venueDetailVersion;
+    const viewModel = createVenueViewModel(venue);
+    for (const button of venueList.querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(Number(button.dataset.venueId) === venue.venueId));
+    }
+
+    detail.replaceChildren(
+      node("h3", "", venue.stadiumName),
+      node("p", "venue-place", viewModel.placeLabel),
+      node("p", "location-precision", viewModel.locationLabel),
+      venueOutcomeDetails(venue),
+      node("p", "view-status", "Loading completed match history…"),
+    );
+    if (viewModel.canShowMarker) {
+      map.setView(
+        [venue.latitude, venue.longitude],
+        Math.max(map.getZoom(), 7),
+        { animate: false },
+      );
+      markers.get(venue.venueId)?.openPopup();
+    }
+
+    try {
+      const response = await getVenueMatches(venue.venueId);
+      if (requestVersion !== venueDetailVersion) return;
+      const matchList = node("ul", "venue-match-list");
+      for (const match of response.data) matchList.append(matchItem(match));
+      detail.replaceChildren(
+        node("h3", "", venue.stadiumName),
+        node("p", "venue-place", viewModel.placeLabel),
+        node("p", "location-precision", viewModel.locationLabel),
+        venueOutcomeDetails(venue),
+        response.data.length ? matchList : node("p", "view-status", "No completed matches are recorded for this venue."),
+      );
+    } catch (error) {
+      if (requestVersion !== venueDetailVersion) return;
+      detail.replaceChildren(
+        node("h3", "", venue.stadiumName),
+        node("p", "status-error", error.message),
+      );
+    }
+  }
+
+  for (const venue of venues) {
+    const item = node("li");
+    const button = node("button", "venue-select", venueLabel(venue));
+    button.type = "button";
+    button.dataset.venueId = String(venue.venueId);
+    button.setAttribute("aria-pressed", "false");
+    button.addEventListener("click", () => select(venue.venueId));
+    item.append(button);
+    venueList.append(item);
+  }
+
+  updateTeamHighlights();
+  for (const location of groupVenuesByLocation(venues)) {
+    const markerContents = node("div", "venue-marker-group");
+    L.DomEvent.disableClickPropagation(markerContents);
+    L.DomEvent.disableScrollPropagation(markerContents);
+    for (const venue of location.venues) {
+      const viewModel = createVenueMarkerViewModel(venue);
+      const markerButton = node("button", "venue-map-marker");
+      markerButton.type = "button";
+      markerButton.dataset.venueId = String(venue.venueId);
+      const groups = viewModel.groupCodes.length ? viewModel.groupCodes.join(", ") : "unavailable";
+      markerButton.setAttribute(
+        "aria-label",
+        `View ${venue.stadiumName}; ${viewModel.outcomeSummary}; groups: ${groups}`,
+      );
+      markerButton.title = `${venueLabel(venue)} — ${viewModel.outcomeSummary}; groups: ${groups}`;
+      markerButton.append(outcomeRing(viewModel));
+      markerButton.addEventListener("click", () => select(venue.venueId));
+      markerContents.append(markerButton);
+    }
+
+    const marker = L.marker([location.latitude, location.longitude], {
+      icon: L.divIcon({
+        className: "venue-location-icon",
+        html: markerContents,
+        iconSize: null,
+        iconAnchor: null,
+      }),
+    }).addTo(map);
+    marker.bindPopup(venuePopup(location.venues, select));
+    for (const venue of location.venues) markers.set(venue.venueId, marker);
+  }
+
+  if (tileFailed) addMapMessage(getMapTileFailureMessage(), true);
+  if (venues.length === 0) {
+    venueList.append(node("li", "empty-state", "No venues with completed matches are available."));
+  } else {
+    select(venues[0].venueId);
+  }
+
+  return () => {
+    historyChart.destroy();
+    map.stop();
+    map.remove();
+  };
+}

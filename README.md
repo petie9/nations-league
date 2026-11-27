@@ -1,0 +1,143 @@
+# Nations League Analytics
+
+An English-language analytics dashboard for the CSV data in `archive/`. Its
+four views provide tournament summaries, approximate host-city mapping with
+inline venue history and group-position charts, team home/away W-D-L
+comparisons, and a two-player percentile comparison.
+
+## Requirements
+
+- Node.js 24.x and npm
+- A modern desktop or mobile browser
+- Internet access for OpenStreetMap map tiles; the analytics data and charts
+  are local
+
+## Install and import
+
+From the project root:
+
+```powershell
+npm install
+Copy-Item .env.example .env
+npm run data:import
+```
+
+`.env` is optional when using the checked-in defaults. The import reads the
+CSV files without modifying them and transactionally refreshes
+`data/nations-league.sqlite`. Run it again after changing the archive.
+
+The import report lists accepted, skipped, and rejected rows for each file.
+Consolidated summary CSVs supply the team and player entities. Optional
+`teams_latest.csv` and `players_latest.csv` category rows are validated and
+reported as skipped rather than being counted as extra teams or players.
+Invalid category keys, blank IDs, and unknown categories are reported as
+rejected.
+
+## Run locally
+
+Open two terminals in the project root:
+
+```powershell
+# Terminal 1: API
+npm run dev:api
+```
+
+```powershell
+# Terminal 2: Vite frontend
+npm run dev:web
+```
+
+Open the local URL printed by Vite. To run the production build locally:
+
+```powershell
+npm run build
+npm start
+```
+
+The Express server serves the built frontend and API on the configured port.
+Import the archive before starting the API.
+
+## Configuration
+
+Copy `.env.example` to `.env` to override:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `PORT` | `3000` | Express API and production server port |
+| `ARCHIVE_DIR` | `./archive` | Source CSV directory |
+| `DATABASE_PATH` | `./data/nations-league.sqlite` | Generated SQLite file |
+| `MAP_TILE_URL` | OpenStreetMap tile URL | HTTP(S) tile template used by the venue map |
+
+Relative filesystem paths resolve from the project root. Vite proxies `/api`
+to the configured `PORT`; `VITE_API_TARGET` can override the proxy target when
+the API runs on a separate host.
+
+## Data and map limitations
+
+- The expected archive snapshot contains 104 completed matches, 52 upcoming
+  fixtures, 54 teams, 54 standings rows, and 1,468 consolidated players.
+- Blank numeric values remain unavailable (`NULL`), not zero. Import rules
+  and source observations are documented in
+  [data-cleaning.md](./specs/001-nations-league-analytics/data-cleaning.md).
+- Player summaries do not provide match-level home/away performance. The
+  dashboard does not invent a player home/away split.
+- Matchday positions are reconstructed from completed results using points,
+  goal difference, goals scored, and team name. They are labeled as
+  reconstructions rather than official historical snapshots.
+- The Teams view contains only grouped home/away wins, draws, and losses.
+  Player comparison uses per-metric 0–100 percentiles and retains the original
+  values in an accessible table.
+- Match-level goal-scoring-method categories are not available in the match
+  archive. Player summary goal categories are available separately.
+- The Venues view lets users browse participating countries or type part of a
+  country name. Suggestions and the selected value show the country name only
+  (no code or flag). Selecting a country highlights venues where that team
+  played a completed match and shows its group's reconstructed
+  matchday-position line chart. The chart retains every team in the group and
+  has no accompanying data table; there is no separate Standings view.
+- The ordinary geographic map marks venues with selectable points. Each point
+  has one ring segment per completed match with both scores: green for a home
+  win, gray for a draw, and red for a home loss. Its center shows the distinct
+  group codes played there, while accessible marker details list every code
+  and the home win/draw/loss counts. These colors always describe the home
+  team's result and do not change with the selected country.
+- The archive has no stadium coordinates. Venue map points use approximate
+  city-level coordinates from the static lookup; they are not stadium
+  locations. Unmapped locations remain unavailable. The map supports zoom;
+  separate stadiums at shared coordinates remain individually selectable.
+  Tiles are provided by OpenStreetMap, and the map displays its attribution.
+- Map tile access requires a network connection. Venue match history and other
+  analytics remain available if map tiles cannot load.
+
+## Project layout
+
+- `backend/src/`: Express API, SQLite schema/repositories, services, and CSV
+  ingestion
+- `frontend/src/`: vanilla JavaScript views, API clients, chart components,
+  and styles
+- `archive/`: source CSVs (read-only)
+- `data/`: generated SQLite database
+- `specs/001-nations-league-analytics/`: specification, API contract, data
+  model, cleaning rules, quickstart, and task list
+- `specs/003-standings-venue-integration/`: prior country-selection and
+  Venues chart integration design and implementation record
+
+## Validation
+
+```powershell
+npm test
+npm run test:performance
+npm run build
+```
+
+The performance check rebuilds the frontend, imports the checked-in archive
+into a temporary in-memory database, and runs a headless Chrome/Chromium
+browser. It verifies the initial dashboard render is under 3 seconds and a
+common local filter is under 1 second. If Chrome is not at a standard install
+path, set `CHROME_PATH` to its executable. The automated test never writes to
+the generated database or source archive.
+
+In the local browser walkthrough, verify all four navigation views, both
+independently filtered player selectors, chart value alternatives, and venue
+match history displayed in place. A blocked tile layer must leave venue history
+available; there is no standalone Matches or Standings view.

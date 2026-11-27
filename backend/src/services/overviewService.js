@@ -1,0 +1,74 @@
+import { buildMatchFilter } from "../db/repositories/matchFilters.js";
+import { resolveGroup } from "./groupResolver.js";
+
+export function getOverview(database, filters = {}) {
+  const where = buildMatchFilter(filters);
+  const result = database.prepare(`
+    SELECT
+      SUM(CASE WHEN status = 'FINISHED' THEN 1 ELSE 0 END) AS completed_matches,
+      SUM(CASE WHEN status = 'UPCOMING' THEN 1 ELSE 0 END) AS upcoming_fixtures,
+      SUM(CASE WHEN status = 'FINISHED' THEN home_score + away_score ELSE 0 END) AS goals,
+      SUM(CASE WHEN status = 'FINISHED' AND result = 'HOME_WIN' THEN 1 ELSE 0 END) AS home_wins,
+      SUM(CASE WHEN status = 'FINISHED' AND result = 'DRAW' THEN 1 ELSE 0 END) AS draws,
+      SUM(CASE WHEN status = 'FINISHED' AND result = 'AWAY_WIN' THEN 1 ELSE 0 END) AS away_wins,
+      AVG(CASE WHEN status = 'FINISHED' THEN home_score + away_score END) AS average_goals,
+      SUM(CASE WHEN status = 'FINISHED' THEN match_attendance ELSE 0 END) AS attendance,
+      SUM(CASE WHEN status = 'FINISHED' AND match_attendance IS NOT NULL THEN 1 ELSE 0 END) AS attendance_matches
+    FROM matches m ${where.sql}
+  `).get(...where.values);
+
+  return {
+    data: {
+      completedMatches: result.completed_matches ?? 0,
+      upcomingFixtures: result.upcoming_fixtures ?? 0,
+      goals: result.goals ?? 0,
+      homeWins: result.home_wins ?? 0,
+      draws: result.draws ?? 0,
+      awayWins: result.away_wins ?? 0,
+      averageGoalsPerMatch: result.average_goals === null ? null : Number(result.average_goals),
+      attendance: result.attendance_matches ? result.attendance : null,
+    },
+  };
+}
+
+export function listStandings(database, filters = {}) {
+  const clauses = [];
+  const values = [];
+  if (filters.group) {
+    const group = resolveGroup(database, filters.group, filters.league);
+    if (!group) return { data: [] };
+    clauses.push("s.league_name = ?", "s.group_name = ?");
+    values.push(group.league_name, group.group_name);
+  } else if (filters.league) {
+    clauses.push("s.league_name = ?");
+    values.push(filters.league);
+  }
+  const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
+  const rows = database.prepare(`
+    SELECT
+      s.league_name, s.group_name, s.position, s.played, s.won, s.drawn, s.lost,
+      s.goals_for, s.goals_against, s.goal_difference, s.points,
+      t.team_id, t.team_name, t.team_code
+    FROM standings s
+    JOIN teams t ON t.team_id = s.team_id
+    ${where}
+    ORDER BY s.league_name, s.group_name, s.position, t.team_name
+  `).all(...values);
+
+  return {
+    data: rows.map((row) => ({
+      leagueName: row.league_name,
+      groupName: row.group_name,
+      position: row.position,
+      team: { teamId: row.team_id, teamName: row.team_name, teamCode: row.team_code },
+      played: row.played,
+      won: row.won,
+      drawn: row.drawn,
+      lost: row.lost,
+      goalsFor: row.goals_for,
+      goalsAgainst: row.goals_against,
+      goalDifference: row.goal_difference,
+      points: row.points,
+    })),
+  };
+}

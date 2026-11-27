@@ -1,0 +1,1410 @@
+{
+  "title": "UEFA Nations League 2026/27 - Finished Matches & Stats",
+  "id": "dataset/uefa-nations-league-2026-finished-matches-stats",
+  "subtitle": "Complete finished match results, group standings, player and team tournament statistics",
+  "description": "Comprehensive dataset for the UEFA Nations League 2026/27 featuring 104 completed matches (Matchdays 1-4), current group standings, and 1,468 player and 54 team performance metrics directly extracted from official UEFA APIs.",
+  "isPrivate": false,
+  "licenses": [
+    {
+      "name": "CC-BY-4.0"
+    }
+  ],
+  "keywords": [
+    "football",
+    "soccer",
+    "uefa",
+    "nations league",
+    "sports",
+    "sports analytics",
+    "match statistics",
+    "europe"
+  ],
+  "resources": [
+    {
+      "path": "finished_matches.csv",
+      "description": "All completed tournament matches (Matchdays 1-4) with scores, results, points, attendance, and stadium venues.",
+      "schema": {
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "integer",
+            "description": "Unique UEFA official match identification number"
+          },
+          {
+            "name": "matchday",
+            "type": "integer",
+            "description": "Matchday number in the competition (e.g. 1, 2, 3, 4)"
+          },
+          {
+            "name": "matchday_name",
+            "type": "string",
+            "description": "Short code for the matchday (e.g. MD1, MD2, MD3, MD4)"
+          },
+          {
+            "name": "matchday_long_name",
+            "type": "string",
+            "description": "Full display name of the matchday (e.g. Matchday 1)"
+          },
+          {
+            "name": "round_name",
+            "type": "string",
+            "description": "Competition round name (e.g. League phase)"
+          },
+          {
+            "name": "league_name",
+            "type": "string",
+            "description": "UEFA Nations League tier (League A, League B, League C, or League D)"
+          },
+          {
+            "name": "group_name",
+            "type": "string",
+            "description": "Specific group name within the league (e.g. Group A1, Group B3)"
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Match fixture status (FINISHED or UPCOMING)"
+          },
+          {
+            "name": "kickoff_date",
+            "type": "date",
+            "description": "Scheduled kickoff date in YYYY-MM-DD format"
+          },
+          {
+            "name": "kickoff_time",
+            "type": "string",
+            "description": "Scheduled kickoff date and time in UTC (ISO 8601)"
+          },
+          {
+            "name": "home_team_id",
+            "type": "integer",
+            "description": "Unique UEFA identifier for the home national team"
+          },
+          {
+            "name": "home_team_name",
+            "type": "string",
+            "description": "Official country/national team name of the home side"
+          },
+          {
+            "name": "home_team_code",
+            "type": "string",
+            "description": "Three-letter country code for the home team (e.g. ESP, FRA)"
+          },
+          {
+            "name": "away_team_id",
+            "type": "integer",
+            "description": "Unique UEFA identifier for the away national team"
+          },
+          {
+            "name": "away_team_name",
+            "type": "string",
+            "description": "Official country/national team name of the away side"
+          },
+          {
+            "name": "away_team_code",
+            "type": "string",
+            "description": "Three-letter country code for the away team (e.g. ENG, GER)"
+          },
+          {
+            "name": "home_score",
+            "type": "integer",
+            "description": "Total goals scored by the home team"
+          },
+          {
+            "name": "away_score",
+            "type": "integer",
+            "description": "Total goals scored by the away team"
+          },
+          {
+            "name": "home_score_regular",
+            "type": "integer",
+            "description": "Goals scored by the home team during regular 90 minutes"
+          },
+          {
+            "name": "away_score_regular",
+            "type": "integer",
+            "description": "Goals scored by the away team during regular 90 minutes"
+          },
+          {
+            "name": "result",
+            "type": "string",
+            "description": "Outcome from home team perspective: HOME_WIN, AWAY_WIN, or DRAW"
+          },
+          {
+            "name": "winner_team_name",
+            "type": "string",
+            "description": "Name of winning national team, or 'Draw' if tied"
+          },
+          {
+            "name": "winner_team_id",
+            "type": "integer",
+            "description": "UEFA team ID of winning nation, or null for draws"
+          },
+          {
+            "name": "total_goals",
+            "type": "integer",
+            "description": "Total aggregate goals scored in the match"
+          },
+          {
+            "name": "goal_difference",
+            "type": "integer",
+            "description": "Match goal differential (home_score minus away_score)"
+          },
+          {
+            "name": "home_points",
+            "type": "integer",
+            "description": "Competition points awarded to home team (3 win, 1 draw, 0 loss)"
+          },
+          {
+            "name": "away_points",
+            "type": "integer",
+            "description": "Competition points awarded to away team (3 win, 1 draw, 0 loss)"
+          },
+          {
+            "name": "stadium_name",
+            "type": "string",
+            "description": "Official stadium/venue name where the match was played"
+          },
+          {
+            "name": "stadium_city",
+            "type": "string",
+            "description": "Host city where the stadium is located"
+          },
+          {
+            "name": "stadium_country_code",
+            "type": "string",
+            "description": "Three-letter country code of the venue location"
+          },
+          {
+            "name": "match_attendance",
+            "type": "integer",
+            "description": "Total official spectator attendance at the match"
+          },
+          {
+            "name": "matchday_format",
+            "type": "string",
+            "description": "Matchday tournament format type"
+          },
+          {
+            "name": "round_mode",
+            "type": "string",
+            "description": "Round execution mode (e.g. SINGLE_MATCH, GROUP_PLAY)"
+          },
+          {
+            "name": "scraped_at",
+            "type": "string",
+            "description": "UTC timestamp when this record was scraped from official UEFA APIs"
+          }
+        ]
+      }
+    },
+    {
+      "path": "group_standings.csv",
+      "description": "Current official tournament group standings across all 4 leagues (A, B, C, D) with P, W, D, L, GF, GA, GD, and Pts.",
+      "schema": {
+        "fields": [
+          {
+            "name": "league_name",
+            "type": "string",
+            "description": "UEFA Nations League tier (League A, League B, League C, or League D)"
+          },
+          {
+            "name": "group_name",
+            "type": "string",
+            "description": "Specific group name within the league (e.g. Group A1, Group B3)"
+          },
+          {
+            "name": "position",
+            "type": "string",
+            "description": "Table ranking position within group (1 to 4) or player tactical position"
+          },
+          {
+            "name": "team_name",
+            "type": "string",
+            "description": "Official name of the national team"
+          },
+          {
+            "name": "team_code",
+            "type": "string",
+            "description": "Three-letter country/team code (e.g. POR, CRO)"
+          },
+          {
+            "name": "team_id",
+            "type": "integer",
+            "description": "Unique UEFA identifier for the national team"
+          },
+          {
+            "name": "played",
+            "type": "integer",
+            "description": "Total number of matches played in the tournament group stage"
+          },
+          {
+            "name": "won",
+            "type": "integer",
+            "description": "Total number of matches won in the tournament group stage"
+          },
+          {
+            "name": "drawn",
+            "type": "integer",
+            "description": "Total number of matches drawn in the tournament group stage"
+          },
+          {
+            "name": "lost",
+            "type": "integer",
+            "description": "Total number of matches lost in the tournament group stage"
+          },
+          {
+            "name": "goals_for",
+            "type": "integer",
+            "description": "Total goals scored by the team in the group stage"
+          },
+          {
+            "name": "goals_against",
+            "type": "integer",
+            "description": "Total goals conceded by the team in the group stage"
+          },
+          {
+            "name": "goal_difference",
+            "type": "integer",
+            "description": "Match goal differential (home_score minus away_score)"
+          },
+          {
+            "name": "points",
+            "type": "integer",
+            "description": "Total points accumulated in the group standings"
+          }
+        ]
+      }
+    },
+    {
+      "path": "matches.csv",
+      "description": "Full competition schedule and results including completed fixtures and scheduled upcoming matches.",
+      "schema": {
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "integer",
+            "description": "Unique UEFA official match identification number"
+          },
+          {
+            "name": "matchday",
+            "type": "integer",
+            "description": "Matchday number in the competition (e.g. 1, 2, 3, 4)"
+          },
+          {
+            "name": "matchday_name",
+            "type": "string",
+            "description": "Short code for the matchday (e.g. MD1, MD2, MD3, MD4)"
+          },
+          {
+            "name": "matchday_long_name",
+            "type": "string",
+            "description": "Full display name of the matchday (e.g. Matchday 1)"
+          },
+          {
+            "name": "round_name",
+            "type": "string",
+            "description": "Competition round name (e.g. League phase)"
+          },
+          {
+            "name": "league_name",
+            "type": "string",
+            "description": "UEFA Nations League tier (League A, League B, League C, or League D)"
+          },
+          {
+            "name": "group_name",
+            "type": "string",
+            "description": "Specific group name within the league (e.g. Group A1, Group B3)"
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Match fixture status (FINISHED or UPCOMING)"
+          },
+          {
+            "name": "kickoff_date",
+            "type": "date",
+            "description": "Scheduled kickoff date in YYYY-MM-DD format"
+          },
+          {
+            "name": "kickoff_time",
+            "type": "string",
+            "description": "Scheduled kickoff date and time in UTC (ISO 8601)"
+          },
+          {
+            "name": "home_team_id",
+            "type": "integer",
+            "description": "Unique UEFA identifier for the home national team"
+          },
+          {
+            "name": "home_team_name",
+            "type": "string",
+            "description": "Official country/national team name of the home side"
+          },
+          {
+            "name": "home_team_code",
+            "type": "string",
+            "description": "Three-letter country code for the home team (e.g. ESP, FRA)"
+          },
+          {
+            "name": "away_team_id",
+            "type": "integer",
+            "description": "Unique UEFA identifier for the away national team"
+          },
+          {
+            "name": "away_team_name",
+            "type": "string",
+            "description": "Official country/national team name of the away side"
+          },
+          {
+            "name": "away_team_code",
+            "type": "string",
+            "description": "Three-letter country code for the away team (e.g. ENG, GER)"
+          },
+          {
+            "name": "home_score",
+            "type": "integer",
+            "description": "Total goals scored by the home team"
+          },
+          {
+            "name": "away_score",
+            "type": "integer",
+            "description": "Total goals scored by the away team"
+          },
+          {
+            "name": "home_score_regular",
+            "type": "integer",
+            "description": "Goals scored by the home team during regular 90 minutes"
+          },
+          {
+            "name": "away_score_regular",
+            "type": "integer",
+            "description": "Goals scored by the away team during regular 90 minutes"
+          },
+          {
+            "name": "result",
+            "type": "string",
+            "description": "Outcome from home team perspective: HOME_WIN, AWAY_WIN, or DRAW"
+          },
+          {
+            "name": "winner_team_name",
+            "type": "string",
+            "description": "Name of winning national team, or 'Draw' if tied"
+          },
+          {
+            "name": "winner_team_id",
+            "type": "integer",
+            "description": "UEFA team ID of winning nation, or null for draws"
+          },
+          {
+            "name": "total_goals",
+            "type": "integer",
+            "description": "Total aggregate goals scored in the match"
+          },
+          {
+            "name": "goal_difference",
+            "type": "integer",
+            "description": "Match goal differential (home_score minus away_score)"
+          },
+          {
+            "name": "home_points",
+            "type": "integer",
+            "description": "Competition points awarded to home team (3 win, 1 draw, 0 loss)"
+          },
+          {
+            "name": "away_points",
+            "type": "integer",
+            "description": "Competition points awarded to away team (3 win, 1 draw, 0 loss)"
+          },
+          {
+            "name": "stadium_name",
+            "type": "string",
+            "description": "Official stadium/venue name where the match was played"
+          },
+          {
+            "name": "stadium_city",
+            "type": "string",
+            "description": "Host city where the stadium is located"
+          },
+          {
+            "name": "stadium_country_code",
+            "type": "string",
+            "description": "Three-letter country code of the venue location"
+          },
+          {
+            "name": "match_attendance",
+            "type": "integer",
+            "description": "Total official spectator attendance at the match"
+          },
+          {
+            "name": "matchday_format",
+            "type": "string",
+            "description": "Matchday tournament format type"
+          },
+          {
+            "name": "round_mode",
+            "type": "string",
+            "description": "Round execution mode (e.g. SINGLE_MATCH, GROUP_PLAY)"
+          },
+          {
+            "name": "scraped_at",
+            "type": "string",
+            "description": "UTC timestamp when this record was scraped from official UEFA APIs"
+          }
+        ]
+      }
+    },
+    {
+      "path": "players_latest.csv",
+      "description": "Detailed player statistics categorized across 8 official UEFA performance domains.",
+      "schema": {
+        "fields": [
+          {
+            "name": "player_id",
+            "type": "integer",
+            "description": "Unique UEFA identifier for the player"
+          },
+          {
+            "name": "player_name",
+            "type": "string",
+            "description": "Full registered name of the player"
+          },
+          {
+            "name": "country_code",
+            "type": "string",
+            "description": "Three-letter ISO/UEFA country code of the player or national team"
+          },
+          {
+            "name": "position",
+            "type": "string",
+            "description": "Table ranking position within group (1 to 4) or player tactical position"
+          },
+          {
+            "name": "team_id",
+            "type": "integer",
+            "description": "Unique UEFA identifier for the national team"
+          },
+          {
+            "name": "team_name",
+            "type": "string",
+            "description": "Official name of the national team"
+          },
+          {
+            "name": "source_stat_category",
+            "type": "string",
+            "description": "UEFA category domain (key_stats, goals, attempts, distribution, attacking, defending, goalkeeping, disciplinary)"
+          },
+          {
+            "name": "scraped_at",
+            "type": "string",
+            "description": "UTC timestamp when this record was scraped from official UEFA APIs"
+          },
+          {
+            "name": "as_of_date",
+            "type": "string",
+            "description": "Snapshot date of the UEFA statistics extract"
+          },
+          {
+            "name": "minutes_played_official",
+            "type": "number",
+            "description": "Total official match minutes played across tournament"
+          },
+          {
+            "name": "matches_appearance",
+            "type": "integer",
+            "description": "Total number of match appearances"
+          },
+          {
+            "name": "goals",
+            "type": "number",
+            "description": "Total goals scored in the tournament"
+          },
+          {
+            "name": "assists",
+            "type": "number",
+            "description": "Total goal assists provided in the tournament"
+          },
+          {
+            "name": "top_speed",
+            "type": "number",
+            "description": "Top recorded sprint speed in kilometers per hour (km/h)"
+          },
+          {
+            "name": "distance_covered",
+            "type": "number",
+            "description": "Total distance covered on pitch in kilometers (km)"
+          },
+          {
+            "name": "goals_scored_with_right",
+            "type": "number",
+            "description": "Goals scored using right foot"
+          },
+          {
+            "name": "goals_scored_with_left",
+            "type": "number",
+            "description": "Goals scored using left foot"
+          },
+          {
+            "name": "goals_scored_head",
+            "type": "number",
+            "description": "Goals scored with headers"
+          },
+          {
+            "name": "goals_scored_other",
+            "type": "number",
+            "description": "Goals scored with other body parts"
+          },
+          {
+            "name": "goals_scored_inside_penalty_area",
+            "type": "number",
+            "description": "Goals scored from inside the 18-yard penalty box"
+          },
+          {
+            "name": "goals_scored_outside_penalty_area",
+            "type": "number",
+            "description": "Goals scored from outside the 18-yard penalty box"
+          },
+          {
+            "name": "penalty_scored",
+            "type": "number",
+            "description": "Penalties successfully converted into goals"
+          },
+          {
+            "name": "attempts",
+            "type": "number",
+            "description": "Total goal attempts / shots taken"
+          },
+          {
+            "name": "attempts_on_target",
+            "type": "number",
+            "description": "Shots on target requiring a save or resulting in a goal"
+          },
+          {
+            "name": "attempts_off_target",
+            "type": "number",
+            "description": "Shots off target that missed the goal frame"
+          },
+          {
+            "name": "attempts_blocked",
+            "type": "number",
+            "description": "Shots blocked by opposing defenders"
+          },
+          {
+            "name": "passes_accuracy",
+            "type": "number",
+            "description": "Overall passing completion accuracy percentage (%)"
+          },
+          {
+            "name": "passes_attempted",
+            "type": "number",
+            "description": "Total passes attempted"
+          },
+          {
+            "name": "passes_completed",
+            "type": "number",
+            "description": "Total passes successfully completed"
+          },
+          {
+            "name": "cross_accuracy",
+            "type": "number",
+            "description": "Cross completion accuracy percentage (%)"
+          },
+          {
+            "name": "cross_attempted",
+            "type": "number",
+            "description": "Total crosses attempted into the penalty area"
+          },
+          {
+            "name": "cross_completed",
+            "type": "number",
+            "description": "Total crosses successfully completed"
+          },
+          {
+            "name": "free_kick",
+            "type": "number",
+            "description": "Direct and indirect free kicks taken"
+          },
+          {
+            "name": "corners",
+            "type": "number",
+            "description": "Total corner kicks taken"
+          },
+          {
+            "name": "offsides",
+            "type": "number",
+            "description": "Total offside violations called"
+          },
+          {
+            "name": "recovered_ball",
+            "type": "number",
+            "description": "Total loose balls successfully recovered"
+          },
+          {
+            "name": "tackles",
+            "type": "number",
+            "description": "Total defensive tackles executed"
+          },
+          {
+            "name": "clearance_attempted",
+            "type": "number",
+            "description": "Total defensive clearances made"
+          },
+          {
+            "name": "saves",
+            "type": "number",
+            "description": "Total shot saves made by the goalkeeper"
+          },
+          {
+            "name": "goals_conceded",
+            "type": "number",
+            "description": "Total goals conceded"
+          },
+          {
+            "name": "saves_on_penalty",
+            "type": "number",
+            "description": "Penalty kicks stopped/saved by the goalkeeper"
+          },
+          {
+            "name": "clean_sheet",
+            "type": "number",
+            "description": "Total matches completed without conceding a goal"
+          },
+          {
+            "name": "punches",
+            "type": "number",
+            "description": "Total aerial punches made by goalkeeper"
+          },
+          {
+            "name": "fouls_committed",
+            "type": "number",
+            "description": "Total fouls committed against opponents"
+          },
+          {
+            "name": "fouls_suffered",
+            "type": "number",
+            "description": "Total fouls suffered / drawn from opponents"
+          },
+          {
+            "name": "yellow_cards",
+            "type": "number",
+            "description": "Total yellow cards received"
+          },
+          {
+            "name": "red_cards",
+            "type": "number",
+            "description": "Total red cards received"
+          }
+        ]
+      }
+    },
+    {
+      "path": "players_summary.csv",
+      "description": "Consolidated tournament performance statistics for 1,460+ players (1 row per player with 38+ metrics).",
+      "schema": {
+        "fields": [
+          {
+            "name": "player_id",
+            "type": "integer",
+            "description": "Unique UEFA identifier for the player"
+          },
+          {
+            "name": "player_name",
+            "type": "string",
+            "description": "Full registered name of the player"
+          },
+          {
+            "name": "country_code",
+            "type": "string",
+            "description": "Three-letter ISO/UEFA country code of the player or national team"
+          },
+          {
+            "name": "position",
+            "type": "string",
+            "description": "Table ranking position within group (1 to 4) or player tactical position"
+          },
+          {
+            "name": "team_id",
+            "type": "integer",
+            "description": "Unique UEFA identifier for the national team"
+          },
+          {
+            "name": "team_name",
+            "type": "string",
+            "description": "Official name of the national team"
+          },
+          {
+            "name": "minutes_played_official",
+            "type": "number",
+            "description": "Total official match minutes played across tournament"
+          },
+          {
+            "name": "matches_appearance",
+            "type": "integer",
+            "description": "Total number of match appearances"
+          },
+          {
+            "name": "goals",
+            "type": "number",
+            "description": "Total goals scored in the tournament"
+          },
+          {
+            "name": "assists",
+            "type": "number",
+            "description": "Total goal assists provided in the tournament"
+          },
+          {
+            "name": "top_speed",
+            "type": "number",
+            "description": "Top recorded sprint speed in kilometers per hour (km/h)"
+          },
+          {
+            "name": "distance_covered",
+            "type": "number",
+            "description": "Total distance covered on pitch in kilometers (km)"
+          },
+          {
+            "name": "goals_scored_with_right",
+            "type": "number",
+            "description": "Goals scored using right foot"
+          },
+          {
+            "name": "goals_scored_with_left",
+            "type": "number",
+            "description": "Goals scored using left foot"
+          },
+          {
+            "name": "goals_scored_head",
+            "type": "number",
+            "description": "Goals scored with headers"
+          },
+          {
+            "name": "goals_scored_other",
+            "type": "number",
+            "description": "Goals scored with other body parts"
+          },
+          {
+            "name": "goals_scored_inside_penalty_area",
+            "type": "number",
+            "description": "Goals scored from inside the 18-yard penalty box"
+          },
+          {
+            "name": "goals_scored_outside_penalty_area",
+            "type": "number",
+            "description": "Goals scored from outside the 18-yard penalty box"
+          },
+          {
+            "name": "penalty_scored",
+            "type": "number",
+            "description": "Penalties successfully converted into goals"
+          },
+          {
+            "name": "attempts",
+            "type": "number",
+            "description": "Total goal attempts / shots taken"
+          },
+          {
+            "name": "attempts_on_target",
+            "type": "number",
+            "description": "Shots on target requiring a save or resulting in a goal"
+          },
+          {
+            "name": "attempts_off_target",
+            "type": "number",
+            "description": "Shots off target that missed the goal frame"
+          },
+          {
+            "name": "attempts_blocked",
+            "type": "number",
+            "description": "Shots blocked by opposing defenders"
+          },
+          {
+            "name": "passes_accuracy",
+            "type": "number",
+            "description": "Overall passing completion accuracy percentage (%)"
+          },
+          {
+            "name": "passes_attempted",
+            "type": "number",
+            "description": "Total passes attempted"
+          },
+          {
+            "name": "passes_completed",
+            "type": "number",
+            "description": "Total passes successfully completed"
+          },
+          {
+            "name": "cross_accuracy",
+            "type": "number",
+            "description": "Cross completion accuracy percentage (%)"
+          },
+          {
+            "name": "cross_attempted",
+            "type": "number",
+            "description": "Total crosses attempted into the penalty area"
+          },
+          {
+            "name": "cross_completed",
+            "type": "number",
+            "description": "Total crosses successfully completed"
+          },
+          {
+            "name": "free_kick",
+            "type": "number",
+            "description": "Direct and indirect free kicks taken"
+          },
+          {
+            "name": "corners",
+            "type": "number",
+            "description": "Total corner kicks taken"
+          },
+          {
+            "name": "offsides",
+            "type": "number",
+            "description": "Total offside violations called"
+          },
+          {
+            "name": "recovered_ball",
+            "type": "number",
+            "description": "Total loose balls successfully recovered"
+          },
+          {
+            "name": "tackles",
+            "type": "number",
+            "description": "Total defensive tackles executed"
+          },
+          {
+            "name": "clearance_attempted",
+            "type": "number",
+            "description": "Total defensive clearances made"
+          },
+          {
+            "name": "saves",
+            "type": "number",
+            "description": "Total shot saves made by the goalkeeper"
+          },
+          {
+            "name": "goals_conceded",
+            "type": "number",
+            "description": "Total goals conceded"
+          },
+          {
+            "name": "saves_on_penalty",
+            "type": "number",
+            "description": "Penalty kicks stopped/saved by the goalkeeper"
+          },
+          {
+            "name": "clean_sheet",
+            "type": "number",
+            "description": "Total matches completed without conceding a goal"
+          },
+          {
+            "name": "punches",
+            "type": "number",
+            "description": "Total aerial punches made by goalkeeper"
+          },
+          {
+            "name": "fouls_committed",
+            "type": "number",
+            "description": "Total fouls committed against opponents"
+          },
+          {
+            "name": "fouls_suffered",
+            "type": "number",
+            "description": "Total fouls suffered / drawn from opponents"
+          },
+          {
+            "name": "yellow_cards",
+            "type": "number",
+            "description": "Total yellow cards received"
+          },
+          {
+            "name": "red_cards",
+            "type": "number",
+            "description": "Total red cards received"
+          }
+        ]
+      }
+    },
+    {
+      "path": "teams_latest.csv",
+      "description": "Detailed national team statistics categorized across 8 official UEFA performance domains.",
+      "schema": {
+        "fields": [
+          {
+            "name": "team_id",
+            "type": "integer",
+            "description": "Unique UEFA identifier for the national team"
+          },
+          {
+            "name": "team_name",
+            "type": "string",
+            "description": "Official name of the national team"
+          },
+          {
+            "name": "team_code",
+            "type": "string",
+            "description": "Three-letter country/team code (e.g. POR, CRO)"
+          },
+          {
+            "name": "country_code",
+            "type": "string",
+            "description": "Three-letter ISO/UEFA country code of the player or national team"
+          },
+          {
+            "name": "source_stat_category",
+            "type": "string",
+            "description": "UEFA category domain (key_stats, goals, attempts, distribution, attacking, defending, goalkeeping, disciplinary)"
+          },
+          {
+            "name": "scraped_at",
+            "type": "string",
+            "description": "UTC timestamp when this record was scraped from official UEFA APIs"
+          },
+          {
+            "name": "as_of_date",
+            "type": "string",
+            "description": "Snapshot date of the UEFA statistics extract"
+          },
+          {
+            "name": "matches_appearance",
+            "type": "integer",
+            "description": "Total number of match appearances"
+          },
+          {
+            "name": "matches_win",
+            "type": "integer",
+            "description": "Total matches won by the team"
+          },
+          {
+            "name": "matches_draw",
+            "type": "integer",
+            "description": "Total matches drawn by the team"
+          },
+          {
+            "name": "matches_loss",
+            "type": "integer",
+            "description": "Total matches lost by the team"
+          },
+          {
+            "name": "goals",
+            "type": "number",
+            "description": "Total goals scored in the tournament"
+          },
+          {
+            "name": "goals_scored_with_right",
+            "type": "number",
+            "description": "Goals scored using right foot"
+          },
+          {
+            "name": "goals_scored_with_left",
+            "type": "number",
+            "description": "Goals scored using left foot"
+          },
+          {
+            "name": "goals_scored_head",
+            "type": "number",
+            "description": "Goals scored with headers"
+          },
+          {
+            "name": "goals_scored_other",
+            "type": "number",
+            "description": "Goals scored with other body parts"
+          },
+          {
+            "name": "goals_scored_inside_penalty_area",
+            "type": "number",
+            "description": "Goals scored from inside the 18-yard penalty box"
+          },
+          {
+            "name": "goals_scored_outside_penalty_area",
+            "type": "number",
+            "description": "Goals scored from outside the 18-yard penalty box"
+          },
+          {
+            "name": "penalty_scored",
+            "type": "number",
+            "description": "Penalties successfully converted into goals"
+          },
+          {
+            "name": "attempts",
+            "type": "number",
+            "description": "Total goal attempts / shots taken"
+          },
+          {
+            "name": "attempts_on_target",
+            "type": "number",
+            "description": "Shots on target requiring a save or resulting in a goal"
+          },
+          {
+            "name": "attempts_off_target",
+            "type": "number",
+            "description": "Shots off target that missed the goal frame"
+          },
+          {
+            "name": "attempts_blocked",
+            "type": "number",
+            "description": "Shots blocked by opposing defenders"
+          },
+          {
+            "name": "passes_accuracy",
+            "type": "number",
+            "description": "Overall passing completion accuracy percentage (%)"
+          },
+          {
+            "name": "passes_attempted",
+            "type": "number",
+            "description": "Total passes attempted"
+          },
+          {
+            "name": "passes_completed",
+            "type": "number",
+            "description": "Total passes successfully completed"
+          },
+          {
+            "name": "ball_possession",
+            "type": "number",
+            "description": "Average match ball possession percentage (%)"
+          },
+          {
+            "name": "cross_accuracy",
+            "type": "number",
+            "description": "Cross completion accuracy percentage (%)"
+          },
+          {
+            "name": "cross_attempted",
+            "type": "number",
+            "description": "Total crosses attempted into the penalty area"
+          },
+          {
+            "name": "cross_completed",
+            "type": "number",
+            "description": "Total crosses successfully completed"
+          },
+          {
+            "name": "free_kick",
+            "type": "number",
+            "description": "Direct and indirect free kicks taken"
+          },
+          {
+            "name": "attacks",
+            "type": "number",
+            "description": "Total team offensive attacking sequences"
+          },
+          {
+            "name": "assists",
+            "type": "number",
+            "description": "Total goal assists provided in the tournament"
+          },
+          {
+            "name": "corners",
+            "type": "number",
+            "description": "Total corner kicks taken"
+          },
+          {
+            "name": "offsides",
+            "type": "number",
+            "description": "Total offside violations called"
+          },
+          {
+            "name": "recovered_ball",
+            "type": "number",
+            "description": "Total loose balls successfully recovered"
+          },
+          {
+            "name": "tackles",
+            "type": "number",
+            "description": "Total defensive tackles executed"
+          },
+          {
+            "name": "clearance_attempted",
+            "type": "number",
+            "description": "Total defensive clearances made"
+          },
+          {
+            "name": "saves",
+            "type": "number",
+            "description": "Total shot saves made by the goalkeeper"
+          },
+          {
+            "name": "goals_conceded",
+            "type": "number",
+            "description": "Total goals conceded"
+          },
+          {
+            "name": "own_goal_conceded",
+            "type": "number",
+            "description": "Total own goals conceded"
+          },
+          {
+            "name": "saves_on_penalty",
+            "type": "number",
+            "description": "Penalty kicks stopped/saved by the goalkeeper"
+          },
+          {
+            "name": "clean_sheet",
+            "type": "number",
+            "description": "Total matches completed without conceding a goal"
+          },
+          {
+            "name": "punches",
+            "type": "number",
+            "description": "Total aerial punches made by goalkeeper"
+          },
+          {
+            "name": "fouls_committed",
+            "type": "number",
+            "description": "Total fouls committed against opponents"
+          },
+          {
+            "name": "fouls_suffered",
+            "type": "number",
+            "description": "Total fouls suffered / drawn from opponents"
+          },
+          {
+            "name": "yellow_cards",
+            "type": "number",
+            "description": "Total yellow cards received"
+          },
+          {
+            "name": "red_cards",
+            "type": "number",
+            "description": "Total red cards received"
+          }
+        ]
+      }
+    },
+    {
+      "path": "teams_summary.csv",
+      "description": "Consolidated tournament statistics for all 54 European national teams (1 row per team with 39+ metrics).",
+      "schema": {
+        "fields": [
+          {
+            "name": "team_id",
+            "type": "integer",
+            "description": "Unique UEFA identifier for the national team"
+          },
+          {
+            "name": "team_name",
+            "type": "string",
+            "description": "Official name of the national team"
+          },
+          {
+            "name": "team_code",
+            "type": "string",
+            "description": "Three-letter country/team code (e.g. POR, CRO)"
+          },
+          {
+            "name": "country_code",
+            "type": "string",
+            "description": "Three-letter ISO/UEFA country code of the player or national team"
+          },
+          {
+            "name": "matches_appearance",
+            "type": "integer",
+            "description": "Total number of match appearances"
+          },
+          {
+            "name": "matches_win",
+            "type": "integer",
+            "description": "Total matches won by the team"
+          },
+          {
+            "name": "matches_draw",
+            "type": "integer",
+            "description": "Total matches drawn by the team"
+          },
+          {
+            "name": "matches_loss",
+            "type": "integer",
+            "description": "Total matches lost by the team"
+          },
+          {
+            "name": "goals",
+            "type": "number",
+            "description": "Total goals scored in the tournament"
+          },
+          {
+            "name": "goals_scored_with_right",
+            "type": "number",
+            "description": "Goals scored using right foot"
+          },
+          {
+            "name": "goals_scored_with_left",
+            "type": "number",
+            "description": "Goals scored using left foot"
+          },
+          {
+            "name": "goals_scored_head",
+            "type": "number",
+            "description": "Goals scored with headers"
+          },
+          {
+            "name": "goals_scored_other",
+            "type": "number",
+            "description": "Goals scored with other body parts"
+          },
+          {
+            "name": "goals_scored_inside_penalty_area",
+            "type": "number",
+            "description": "Goals scored from inside the 18-yard penalty box"
+          },
+          {
+            "name": "goals_scored_outside_penalty_area",
+            "type": "number",
+            "description": "Goals scored from outside the 18-yard penalty box"
+          },
+          {
+            "name": "penalty_scored",
+            "type": "number",
+            "description": "Penalties successfully converted into goals"
+          },
+          {
+            "name": "attempts",
+            "type": "number",
+            "description": "Total goal attempts / shots taken"
+          },
+          {
+            "name": "attempts_on_target",
+            "type": "number",
+            "description": "Shots on target requiring a save or resulting in a goal"
+          },
+          {
+            "name": "attempts_off_target",
+            "type": "number",
+            "description": "Shots off target that missed the goal frame"
+          },
+          {
+            "name": "attempts_blocked",
+            "type": "number",
+            "description": "Shots blocked by opposing defenders"
+          },
+          {
+            "name": "passes_accuracy",
+            "type": "number",
+            "description": "Overall passing completion accuracy percentage (%)"
+          },
+          {
+            "name": "passes_attempted",
+            "type": "number",
+            "description": "Total passes attempted"
+          },
+          {
+            "name": "passes_completed",
+            "type": "number",
+            "description": "Total passes successfully completed"
+          },
+          {
+            "name": "ball_possession",
+            "type": "number",
+            "description": "Average match ball possession percentage (%)"
+          },
+          {
+            "name": "cross_accuracy",
+            "type": "number",
+            "description": "Cross completion accuracy percentage (%)"
+          },
+          {
+            "name": "cross_attempted",
+            "type": "number",
+            "description": "Total crosses attempted into the penalty area"
+          },
+          {
+            "name": "cross_completed",
+            "type": "number",
+            "description": "Total crosses successfully completed"
+          },
+          {
+            "name": "free_kick",
+            "type": "number",
+            "description": "Direct and indirect free kicks taken"
+          },
+          {
+            "name": "attacks",
+            "type": "number",
+            "description": "Total team offensive attacking sequences"
+          },
+          {
+            "name": "assists",
+            "type": "number",
+            "description": "Total goal assists provided in the tournament"
+          },
+          {
+            "name": "corners",
+            "type": "number",
+            "description": "Total corner kicks taken"
+          },
+          {
+            "name": "offsides",
+            "type": "number",
+            "description": "Total offside violations called"
+          },
+          {
+            "name": "recovered_ball",
+            "type": "number",
+            "description": "Total loose balls successfully recovered"
+          },
+          {
+            "name": "tackles",
+            "type": "number",
+            "description": "Total defensive tackles executed"
+          },
+          {
+            "name": "clearance_attempted",
+            "type": "number",
+            "description": "Total defensive clearances made"
+          },
+          {
+            "name": "saves",
+            "type": "number",
+            "description": "Total shot saves made by the goalkeeper"
+          },
+          {
+            "name": "goals_conceded",
+            "type": "number",
+            "description": "Total goals conceded"
+          },
+          {
+            "name": "own_goal_conceded",
+            "type": "number",
+            "description": "Total own goals conceded"
+          },
+          {
+            "name": "saves_on_penalty",
+            "type": "number",
+            "description": "Penalty kicks stopped/saved by the goalkeeper"
+          },
+          {
+            "name": "clean_sheet",
+            "type": "number",
+            "description": "Total matches completed without conceding a goal"
+          },
+          {
+            "name": "punches",
+            "type": "number",
+            "description": "Total aerial punches made by goalkeeper"
+          },
+          {
+            "name": "fouls_committed",
+            "type": "number",
+            "description": "Total fouls committed against opponents"
+          },
+          {
+            "name": "fouls_suffered",
+            "type": "number",
+            "description": "Total fouls suffered / drawn from opponents"
+          },
+          {
+            "name": "yellow_cards",
+            "type": "number",
+            "description": "Total yellow cards received"
+          },
+          {
+            "name": "red_cards",
+            "type": "number",
+            "description": "Total red cards received"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { createApp } from "../../src/app.js";
+import { openDatabase } from "../../src/db/database.js";
+import { importArchive } from "../../src/ingestion/importArchive.js";
+import { writeArchiveFixture } from "../helpers/archiveFixture.js";
+
+async function withApplication(t) {
+  const archiveDir = mkdtempSync(path.join(os.tmpdir(), "nations-api-"));
+  t.after(() => rmSync(archiveDir, { recursive: true, force: true }));
+  writeArchiveFixture(archiveDir);
+  const database = openDatabase(":memory:");
+  t.after(() => database.close());
+  importArchive({ database, archiveDir });
+
+  const server = createApp({ database }).listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  t.after(() => new Promise((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()));
+  }));
+  return `http://127.0.0.1:${server.address().port}/api/v1`;
+}
+
+test("serves filtered overview and standings with the OpenAPI response shapes", async (t) => {
+  const baseUrl = await withApplication(t);
+  const overviewResponse = await fetch(
+    `${baseUrl}/overview?league=League%20A&dateFrom=2026-09-24&dateTo=2026-09-24`,
+  );
+  const overview = await overviewResponse.json();
+  assert.equal(overviewResponse.status, 200);
+  assert.equal(overview.data.completedMatches, 1);
+  assert.equal(overview.data.upcomingFixtures, 0);
+
+  const standingsResponse = await fetch(`${baseUrl}/standings?league=League%20A&group=Group%20A1`);
+  const standings = await standingsResponse.json();
+  assert.equal(standingsResponse.status, 200);
+  assert.equal(standings.data.length, 2);
+  assert.equal(standings.data[0].team.teamName, "England");
+});
+
+test("lists standings by group code or canonical group name without a league filter", async (t) => {
+  const baseUrl = await withApplication(t);
+  for (const group of ["A1", "Group%20A1"]) {
+    const response = await fetch(`${baseUrl}/standings?group=${group}`);
+    const result = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.equal(result.data.length, 2);
+    assert.deepEqual([...new Set(result.data.map((row) => row.leagueName))], ["League A"]);
+    assert.deepEqual([...new Set(result.data.map((row) => row.groupName))], ["Group A1"]);
+  }
+});
+
+test("returns no standings for an unmatched group identifier", async (t) => {
+  const baseUrl = await withApplication(t);
+  const response = await fetch(`${baseUrl}/standings?group=Z9`);
+  const result = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(result.data, []);
+});
+
+test("returns a validation error for invalid filters and an empty overview for no matches", async (t) => {
+  const baseUrl = await withApplication(t);
+  const invalidResponse = await fetch(`${baseUrl}/overview?matchday=not-a-number`);
+  const invalid = await invalidResponse.json();
+  assert.equal(invalidResponse.status, 400);
+  assert.equal(invalid.error.code, "VALIDATION_ERROR");
+
+  const emptyResponse = await fetch(`${baseUrl}/overview?league=League%20Z`);
+  const empty = await emptyResponse.json();
+  assert.equal(emptyResponse.status, 200);
+  assert.equal(empty.data.completedMatches, 0);
+  assert.equal(empty.data.averageGoalsPerMatch, null);
+});

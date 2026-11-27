@@ -1,0 +1,322 @@
+{
+  "amsterdam|ned": {
+    "latitude": 52.3728,
+    "longitude": 4.8936,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=52.3728&mlon=4.8936"
+  },
+  "astana|kaz": {
+    "latitude": 51.1694,
+    "longitude": 71.4491,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=51.1694&mlon=71.4491"
+  },
+  "augsburg|ger": {
+    "latitude": 48.3705,
+    "longitude": 10.8978,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=48.3705&mlon=10.8978"
+  },
+  "backa topola|srb": {
+    "latitude": 45.815,
+    "longitude": 19.635,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=45.815&mlon=19.635"
+  },
+  "baku|aze": {
+    "latitude": 40.4093,
+    "longitude": 49.8671,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=40.4093&mlon=49.8671"
+  },
+  "belfast|nir": {
+    "latitude": 54.5973,
+    "longitude": -5.9301,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=54.5973&mlon=-5.9301"
+  },
+  "belgrade|srb": {
+    "latitude": 44.7866,
+    "longitude": 20.4489,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=44.7866&mlon=20.4489"
+  },
+  "bologna|ita": {
+    "latitude": 44.4949,
+    "longitude": 11.3426,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=44.4949&mlon=11.3426"
+  },
+  "brussels|bel": {
+    "latitude": 50.8503,
+    "longitude": 4.3517,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=50.8503&mlon=4.3517"
+  },
+  "bucharest|rou": {
+    "latitude": 44.4268,
+    "longitude": 26.1025,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=44.4268&mlon=26.1025"
+  },
+  "budapest|hun": {
+    "latitude": 47.4979,
+    "longitude": 19.0402,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=47.4979&mlon=19.0402"
+  },
+  "bursa|tur": {
+    "latitude": 40.1885,
+    "longitude": 29.061,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=40.1885&mlon=29.061"
+  },
+  "cardiff|wal": {
+    "latitude": 51.4816,
+    "longitude": -3.1791,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=51.4816&mlon=-3.1791"
+  },
+  "chisinau|mda": {
+    "latitude": 47.0105,
+    "longitude": 28.8638,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=47.0105&mlon=28.8638"
+  },
+  "copenhagen|den": {
+    "latitude": 55.6761,
+    "longitude": 12.5683,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=55.6761&mlon=12.5683"
+  },
+  "debrecen|hun": {
+    "latitude": 47.5316,
+    "longitude": 21.6273,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=47.5316&mlon=21.6273"
+  },
+  "dublin|irl": {
+    "latitude": 53.3498,
+    "longitude": -6.2603,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=53.3498&mlon=-6.2603"
+  },
+  "eindhoven|ned": {
+    "latitude": 51.4416,
+    "longitude": 5.4697,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=51.4416&mlon=5.4697"
+  },
+  "encamp|and": {
+    "latitude": 42.5362,
+    "longitude": 1.5838,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=42.5362&mlon=1.5838"
+  },
+  "gibraltar|gib": {
+    "latitude": 36.1408,
+    "longitude": -5.3536,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=36.1408&mlon=-5.3536"
+  },
+  "glasgow|sco": {
+    "latitude": 55.8642,
+    "longitude": -4.2518,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=55.8642&mlon=-4.2518"
+  },
+  "helsinki|fin": {
+    "latitude": 60.1699,
+    "longitude": 24.9384,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=60.1699&mlon=24.9384"
+  },
+  "kaunas|ltu": {
+    "latitude": 54.8985,
+    "longitude": 23.9036,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=54.8985&mlon=23.9036"
+  },
+  "kocaeli|tur": {
+    "latitude": 40.7654,
+    "longitude": 29.9408,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=40.7654&mlon=29.9408"
+  },
+  "košice|svk": {
+    "latitude": 48.7164,
+    "longitude": 21.2611,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=48.7164&mlon=21.2611"
+  },
+  "liege|bel": {
+    "latitude": 50.6326,
+    "longitude": 5.5797,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=50.6326&mlon=5.5797"
+  },
+  "linz|aut": {
+    "latitude": 48.3069,
+    "longitude": 14.2858,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=48.3069&mlon=14.2858"
+  },
+  "lisbon|por": {
+    "latitude": 38.7223,
+    "longitude": -9.1393,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=38.7223&mlon=-9.1393"
+  },
+  "ljubljana|svn": {
+    "latitude": 46.0569,
+    "longitude": 14.5058,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=46.0569&mlon=14.5058"
+  },
+  "london|eng": {
+    "latitude": 51.5072,
+    "longitude": -0.1276,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=51.5072&mlon=-0.1276"
+  },
+  "lucerne|sui": {
+    "latitude": 47.0502,
+    "longitude": 8.3093,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=47.0502&mlon=8.3093"
+  },
+  "luxembourg|lux": {
+    "latitude": 49.6116,
+    "longitude": 6.1319,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=49.6116&mlon=6.1319"
+  },
+  "munich|ger": {
+    "latitude": 48.1351,
+    "longitude": 11.582,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=48.1351&mlon=11.582"
+  },
+  "nicosia|cyp": {
+    "latitude": 35.1856,
+    "longitude": 33.3823,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=35.1856&mlon=33.3823"
+  },
+  "oslo|nor": {
+    "latitude": 59.9139,
+    "longitude": 10.7522,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=59.9139&mlon=10.7522"
+  },
+  "oviedo|esp": {
+    "latitude": 43.3614,
+    "longitude": -5.8494,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=43.3614&mlon=-5.8494"
+  },
+  "plovdiv|bul": {
+    "latitude": 42.1354,
+    "longitude": 24.7453,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=42.1354&mlon=24.7453"
+  },
+  "podgorica|mne": {
+    "latitude": 42.4304,
+    "longitude": 19.2594,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=42.4304&mlon=19.2594"
+  },
+  "porto|por": {
+    "latitude": 41.1579,
+    "longitude": -8.6291,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=41.1579&mlon=-8.6291"
+  },
+  "prague|cze": {
+    "latitude": 50.0755,
+    "longitude": 14.4378,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=50.0755&mlon=14.4378"
+  },
+  "presov|svk": {
+    "latitude": 49.0013,
+    "longitude": 21.2391,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=49.0013&mlon=21.2391"
+  },
+  "pristina|kos": {
+    "latitude": 42.6629,
+    "longitude": 21.1655,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=42.6629&mlon=21.1655"
+  },
+  "reykjavik|isl": {
+    "latitude": 64.1466,
+    "longitude": -21.9426,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=64.1466&mlon=-21.9426"
+  },
+  "riga|lva": {
+    "latitude": 56.9496,
+    "longitude": 24.1052,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=56.9496&mlon=24.1052"
+  },
+  "rijeka|cro": {
+    "latitude": 45.3271,
+    "longitude": 14.4422,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=45.3271&mlon=14.4422"
+  },
+  "rome|ita": {
+    "latitude": 41.9028,
+    "longitude": 12.4964,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=41.9028&mlon=12.4964"
+  },
+  "saint-denis|fra": {
+    "latitude": 48.9362,
+    "longitude": 2.3574,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=48.9362&mlon=2.3574"
+  },
+  "serravalle|smr": {
+    "latitude": 43.968,
+    "longitude": 12.481,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=43.968&mlon=12.481"
+  },
+  "seville|esp": {
+    "latitude": 37.3891,
+    "longitude": -5.9845,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=37.3891&mlon=-5.9845"
+  },
+  "skopje|mkd": {
+    "latitude": 41.9981,
+    "longitude": 21.4254,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=41.9981&mlon=21.4254"
+  },
+  "solna|swe": {
+    "latitude": 59.3604,
+    "longitude": 18.0009,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=59.3604&mlon=18.0009"
+  },
+  "split|cro": {
+    "latitude": 43.5081,
+    "longitude": 16.4402,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=43.5081&mlon=16.4402"
+  },
+  "ta' qali|mlt": {
+    "latitude": 35.8992,
+    "longitude": 14.4118,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=35.8992&mlon=14.4118"
+  },
+  "tallinn|est": {
+    "latitude": 59.437,
+    "longitude": 24.7536,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=59.437&mlon=24.7536"
+  },
+  "tbilisi|geo": {
+    "latitude": 41.7151,
+    "longitude": 44.8271,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=41.7151&mlon=44.8271"
+  },
+  "thessaloniki|gre": {
+    "latitude": 40.6401,
+    "longitude": 22.9444,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=40.6401&mlon=22.9444"
+  },
+  "tirana|alb": {
+    "latitude": 41.3275,
+    "longitude": 19.8187,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=41.3275&mlon=19.8187"
+  },
+  "trnava|svk": {
+    "latitude": 48.3774,
+    "longitude": 17.5872,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=48.3774&mlon=17.5872"
+  },
+  "tórshavn|fro": {
+    "latitude": 61.4981,
+    "longitude": -6.7769,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=61.4981&mlon=-6.7769"
+  },
+  "vaduz|lie": {
+    "latitude": 47.141,
+    "longitude": 9.5209,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=47.141&mlon=9.5209"
+  },
+  "vienna|aut": {
+    "latitude": 48.2082,
+    "longitude": 16.3738,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=48.2082&mlon=16.3738"
+  },
+  "warsaw|pol": {
+    "latitude": 52.2297,
+    "longitude": 21.0122,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=52.2297&mlon=21.0122"
+  },
+  "yerevan|arm": {
+    "latitude": 40.1792,
+    "longitude": 44.4991,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=40.1792&mlon=44.4991"
+  },
+  "zenica|bih": {
+    "latitude": 44.2034,
+    "longitude": 17.9077,
+    "source": "OpenStreetMap city-centre reference: https://www.openstreetmap.org/?mlat=44.2034&mlon=17.9077"
+  }
+}
