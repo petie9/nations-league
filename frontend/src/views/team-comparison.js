@@ -1,6 +1,5 @@
 import { getStandings } from "../api/overview.js";
-import { getTeamHomeAway, getTeams, getTeamTravel } from "../api/teams.js";
-import { renderTeamTravel } from "../components/teamTravel.js";
+import { getTeamHomeAway, getTeams } from "../api/teams.js";
 import { createMatchFilters } from "../components/filters.js";
 import { destroyChart, renderChart } from "../components/chartFactory.js";
 import { createTeamComparisonModel } from "../utils/teamComparison.js";
@@ -12,6 +11,29 @@ function node(tag, className, text) {
   return element;
 }
 
+function renderResultsTable(container, roles) {
+  const table = document.createElement("table");
+  table.append(node("caption", "", "Home and away completed match results"));
+  const head = document.createElement("thead");
+  const header = document.createElement("tr");
+  for (const label of ["Result", "Home", "Away"]) {
+    const th = node("th", "", label);
+    th.scope = "col";
+    header.append(th);
+  }
+  head.append(header);
+  const body = document.createElement("tbody");
+  for (const [label, key] of [["Completed matches", "matchesPlayed"], ["Wins", "wins"], ["Draws", "draws"], ["Losses", "losses"], ["Unknown", "unknown"]]) {
+    const row = document.createElement("tr");
+    const th = node("th", "", label);
+    th.scope = "row";
+    row.append(th, node("td", "", String(roles.home[key])), node("td", "", String(roles.away[key])));
+    body.append(row);
+  }
+  table.append(head, body);
+  container.replaceChildren(table);
+}
+
 export async function renderTeamComparisonView(container, { embedded = false, signal } = {}) {
   const section = node("section", "view view-team-comparison");
   section.append(node("p", "eyebrow", "Team results"));
@@ -19,7 +41,7 @@ export async function renderTeamComparisonView(container, { embedded = false, si
   section.append(node(
     "p",
     "view-intro",
-    "Compare only completed home and away wins, draws, and losses. Competition and matchday filters apply to both groups.",
+    "Completed results by venue role.",
   ));
   const selectorField = node("label", "team-selector");
   selectorField.append(node("span", "", "National team"));
@@ -30,34 +52,36 @@ export async function renderTeamComparisonView(container, { embedded = false, si
   status.setAttribute("role", "status");
   const panel = node("section", "panel");
   panel.append(node("h2", "", "Completed match results by venue role"));
-  const roleStatus = node("p", "view-status");
-  roleStatus.setAttribute("aria-live", "polite");
-  const canvas = document.createElement("canvas");
+  const charts = node("div", "team-result-charts");
+  const roleViews = {};
+  for (const role of ["home", "away"]) {
+    const region = node("section", "team-role");
+    region.append(node("h3", "", role === "home" ? "Home" : "Away"));
+    const roleStatus = node("p", "view-status");
+    roleStatus.setAttribute("aria-live", "polite");
+    const canvas = document.createElement("canvas");
+    const chartWrap = node("div", "chart-wrap team-doughnut-wrap");
+    const description = node("div");
+    chartWrap.append(canvas);
+    region.append(roleStatus, chartWrap, description);
+    charts.append(region);
+    roleViews[role] = { canvas, chartWrap, roleStatus, description };
+  }
   const tableHost = node("div", "chart-table");
   tableHost.id = "team-results-data";
-  const chartWrap = node("div", "chart-wrap");
-  chartWrap.append(canvas);
-  panel.append(roleStatus, chartWrap, tableHost);
-  const travelPanel = node("section", "panel team-travel-panel");
-  travelPanel.append(node("h2", "", "Estimated team travel"));
-  const travelStatus = node("p", "view-status");
-  travelStatus.setAttribute("role", "status");
-  const travelContent = node("div", "team-travel-content");
-  travelPanel.append(travelStatus, travelContent);
-  section.append(selectorField, node("h3", "filter-heading", "Team result filters"), filterHost, status, panel, travelPanel);
+  panel.append(charts, tableHost);
+  section.append(selectorField, node("h3", "filter-heading", "Team result filters"), filterHost, status, panel);
   container.replaceChildren(section);
 
   let filters = {};
   let resultVersion = 0;
-  let travelVersion = 0;
   let active = true;
   function cleanup() {
     if (!active) return;
     active = false;
     resultVersion++;
-    travelVersion++;
     signal?.removeEventListener("abort", cleanup);
-    destroyChart(canvas);
+    for (const view of Object.values(roleViews)) destroyChart(view.canvas);
   }
   if (signal?.aborted) {
     cleanup();
@@ -85,53 +109,48 @@ export async function renderTeamComparisonView(container, { embedded = false, si
     const version = ++resultVersion;
     status.classList.remove("status-error");
     status.textContent = "Loading completed home and away results…";
-    roleStatus.textContent = "";
     tableHost.replaceChildren();
-    destroyChart(canvas);
+    for (const view of Object.values(roleViews)) {
+      view.roleStatus.textContent = "";
+      view.chartWrap.hidden = true;
+      destroyChart(view.canvas);
+    }
     try {
       const response = await getTeamHomeAway(teamId, filters);
       if (!active || version !== resultVersion) return;
       const model = createTeamComparisonModel(response.data);
-      roleStatus.textContent = `${model.homeStatus} ${model.awayStatus}`;
-      renderChart(canvas, tableHost, model.resultsChart, {
-        type: "bar",
-        title: `${model.teamName}: home and away wins, draws, and losses`,
-        yAxisTitle: "Completed matches",
-      });
-      status.textContent = `${model.teamName}: home and away results use completed matches only.`;
+      for (const [role, view] of Object.entries(roleViews)) {
+        const roleModel = model.roles[role];
+        if (roleModel.state === "ready") {
+          view.chartWrap.hidden = false;
+          renderChart(view.canvas, view.description, roleModel.chart, {
+            type: "doughnut",
+            title: `${model.teamName}: ${role} results`,
+            includeDataTable: false,
+            accessibleDescription: `See the home and away results table for exact ${role} counts.`,
+          });
+        } else {
+          view.roleStatus.textContent = roleModel.state === "empty"
+            ? `No completed ${role} matches match the selected filters.`
+            : `Completed ${role} match results are unavailable.`;
+        }
+      }
+      renderResultsTable(tableHost, model.roles);
+      status.textContent = `${model.teamName} · completed matches`;
     } catch (error) {
       if (!active || version !== resultVersion) return;
       status.textContent = error.message;
       status.classList.add("status-error");
-      roleStatus.textContent = "";
+      for (const view of Object.values(roleViews)) {
+        view.roleStatus.textContent = "";
+        view.chartWrap.hidden = true;
+        destroyChart(view.canvas);
+      }
       tableHost.replaceChildren();
-      destroyChart(canvas);
     }
   }
 
-  async function loadTravel() {
-    const teamId = Number(selector.value);
-    if (!teamId) return;
-    const version = ++travelVersion;
-    travelStatus.classList.remove("status-error");
-    travelStatus.textContent = "Loading estimated travel…";
-    travelContent.replaceChildren();
-    try {
-      const response = await getTeamTravel(teamId);
-      if (!active || version !== travelVersion) return;
-      renderTeamTravel(travelContent, response.data);
-      travelStatus.textContent = "";
-    } catch (error) {
-      if (!active || version !== travelVersion) return;
-      travelStatus.textContent = error.message;
-      travelStatus.classList.add("status-error");
-    }
-  }
-
-  selector.addEventListener("change", () => {
-    load();
-    loadTravel();
-  });
+  selector.addEventListener("change", load);
   const teamFilterForm = createMatchFilters(filterHost, {
     leagues,
     groups,
@@ -141,6 +160,6 @@ export async function renderTeamComparisonView(container, { embedded = false, si
     },
   });
   teamFilterForm.setAttribute("aria-label", "Filter team results");
-  await Promise.all([load(), loadTravel()]);
+  await load();
   return cleanup;
 }

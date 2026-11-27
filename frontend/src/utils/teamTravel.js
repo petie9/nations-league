@@ -9,19 +9,33 @@ function blockLabel(block) {
 
 export function createTravelModel(journey) {
   const summary = journey.totalKm === null
-    ? `${journey.team.teamName}: total distance unavailable; fewer than two ordered, located matches may be available.`
-    : `${journey.team.teamName}: ${journey.totalKm.toFixed(1)} km ${journey.completeness === "partial" ? "(partial known-leg total)" : "(complete estimated total)"}.`;
-  const maxDistance = Math.max(0, ...journey.legs.map((leg) => leg.distanceKm ?? 0));
+    ? `${journey.team.teamName} · total unavailable`
+    : `${journey.team.teamName} · ${journey.totalKm.toFixed(1)} km · ${journey.completeness}`;
+  const coordinates = (match) => {
+    const venue = match.venue;
+    return venue?.locationPrecision === "approximate_city" ? [venue.latitude, venue.longitude] : null;
+  };
+  const stops = journey.blocks.flatMap((block, blockIndex) => block.matches.map((match) => ({
+    blockIndex, ordered: block.ordered, matchId: match.matchId, coordinates: coordinates(match),
+  })));
   return {
     summary,
+    stops,
     blocks: journey.blocks.map(blockLabel),
-    legs: journey.legs.map((leg) => ({
-      from: blockLabel(journey.blocks[leg.fromBlock]),
-      to: blockLabel(journey.blocks[leg.toBlock]),
-      distanceLabel: leg.status === "known" ? `${leg.distanceKm.toFixed(1)} km`
-        : leg.reason === "ambiguous_order" ? "Unavailable: match order ambiguous" : "Unavailable: venue location missing",
-      percentage: maxDistance && leg.distanceKm !== null ? leg.distanceKm / maxDistance * 100 : 0,
-      status: leg.status,
-    })),
+    legs: journey.legs.map((leg, index) => {
+      const from = journey.blocks[leg.fromBlock];
+      const to = journey.blocks[leg.toBlock];
+      const endpoints = leg.status === "known" ? [coordinates(from.matches[0]), coordinates(to.matches[0])] : null;
+      if (endpoints && endpoints.some((point) => !point)) {
+        throw new Error("A measurable journey leg is missing its map coordinates.");
+      }
+      return {
+        index, from: blockLabel(from), to: blockLabel(to), coordinates: endpoints,
+        zeroDistance: Boolean(endpoints && endpoints[0][0] === endpoints[1][0] && endpoints[0][1] === endpoints[1][1]),
+        distanceLabel: leg.status === "known" ? `${leg.distanceKm.toFixed(1)} km`
+          : leg.reason === "ambiguous_order" ? "Unavailable: match order ambiguous" : "Unavailable: venue location missing",
+        status: leg.status,
+      };
+    }),
   };
 }

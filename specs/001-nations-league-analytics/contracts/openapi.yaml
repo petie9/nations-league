@@ -64,6 +64,11 @@ paths:
                         description: Filtered completed outcomes, ordered by matchday with unknown matchday last.
                         items:
                           $ref: "#/components/schemas/MatchdayResults"
+                      goalsByMatchday:
+                        type: array
+                        description: Filtered completed score pairs, ordered by matchday with unknown matchday last.
+                        items:
+                          $ref: "#/components/schemas/MatchdayGoals"
   /standings:
     get:
       summary: Get source final group standings
@@ -406,6 +411,23 @@ components:
           schema:
             $ref: "#/components/schemas/ApiError"
   schemas:
+    MatchdayGoals:
+      type: object
+      required: [matchday, goals, scoredMatches, missingScoreMatches]
+      description: Goals are null exactly when scoredMatches is zero; otherwise they are the subtotal from complete score pairs.
+      properties:
+        matchday:
+          type: [integer, "null"]
+          minimum: 1
+        goals:
+          type: [integer, "null"]
+          minimum: 0
+        scoredMatches:
+          type: integer
+          minimum: 0
+        missingScoreMatches:
+          type: integer
+          minimum: 0
     MatchdayResults:
       type: object
       required: [matchday, homeWins, draws, awayWins, unknownResults]
@@ -469,6 +491,8 @@ components:
                       format: date-time
                     venue:
                       type: [object, "null"]
+                      required: [venueId, stadiumName, city, countryCode, latitude, longitude, locationPrecision]
+                      description: Coordinates are approximate host-city coordinates; both are null when either is unavailable or invalid.
                       properties:
                         venueId:
                           type: integer
@@ -478,6 +502,16 @@ components:
                           type: [string, "null"]
                         countryCode:
                           type: [string, "null"]
+                        latitude:
+                          type: [number, "null"]
+                          minimum: -90
+                          maximum: 90
+                        longitude:
+                          type: [number, "null"]
+                          minimum: -180
+                          maximum: 180
+                        locationPrecision:
+                          enum: [approximate_city, unavailable]
         legs:
           type: array
           items:

@@ -102,6 +102,9 @@ export function createTravelJourney(team, matches) {
         venue: match.venue ? {
           venueId: match.venue.venueId, stadiumName: match.venue.stadiumName,
           city: match.venue.city, countryCode: match.venue.countryCode,
+          latitude: hasCoordinates(match.venue) ? match.venue.latitude : null,
+          longitude: hasCoordinates(match.venue) ? match.venue.longitude : null,
+          locationPrecision: hasCoordinates(match.venue) ? "approximate_city" : "unavailable",
         } : null,
       })),
     })),

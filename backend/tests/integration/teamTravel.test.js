@@ -30,6 +30,11 @@ test("serves unpaginated travel, preserves unknown legs and validates requests",
   assert.equal(data.blocks.length, 3);
   assert.equal(data.totalKm, 111.2);
   assert.equal(data.completeness, "partial");
+  assert.deepEqual(
+    (({ latitude, longitude, locationPrecision }) => ({ latitude, longitude, locationPrecision }))(data.blocks[1].matches[0].venue),
+    { latitude: 0, longitude: 1, locationPrecision: "approximate_city" },
+  );
+  assert.equal(data.blocks[2].matches[0].venue, null);
   assert.equal(data.legs[1].reason, "location_unavailable");
   assert.equal((await fetch(`${base}/teams/no/travel`)).status, 400);
   assert.equal((await fetch(`${base}/teams/999/travel`)).status, 404);

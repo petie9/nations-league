@@ -81,6 +81,28 @@ test("treats invalid and unavailable coordinates as unknown", () => {
   ]);
   assert.equal(journey.totalKm, null);
   assert.equal(journey.legs[0].reason, "location_unavailable");
+  assert.deepEqual(
+    journey.blocks.map((block) => {
+      const { latitude, longitude, locationPrecision } = block.matches[0].venue;
+      return { latitude, longitude, locationPrecision };
+    }),
+    [
+      { latitude: null, longitude: null, locationPrecision: "unavailable" },
+      { latitude: null, longitude: null, locationPrecision: "unavailable" },
+    ],
+  );
+});
+
+test("exposes valid city coordinates and preserves missing venues", () => {
+  const journey = createTravelJourney(team, [
+    match(1, "2026-09-01", time("01"), 51.5, -0.12),
+    match(2, "2026-09-02", time("02"), null, null),
+  ]);
+  assert.deepEqual(
+    (({ latitude, longitude, locationPrecision }) => ({ latitude, longitude, locationPrecision }))(journey.blocks[0].matches[0].venue),
+    { latitude: 51.5, longitude: -0.12, locationPrecision: "approximate_city" },
+  );
+  assert.equal(journey.blocks[1].matches[0].venue, null);
 });
 
 test("rounds only after summing and does not invent an order when date and time conflict", () => {

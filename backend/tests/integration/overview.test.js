@@ -37,6 +37,9 @@ test("serves filtered overview and standings with the OpenAPI response shapes", 
   assert.deepEqual(overview.data.resultsByMatchday, [
     { matchday: 1, homeWins: 1, draws: 0, awayWins: 0, unknownResults: 0 },
   ]);
+  assert.deepEqual(overview.data.goalsByMatchday, [
+    { matchday: 1, goals: 2, scoredMatches: 1, missingScoreMatches: 0 },
+  ]);
 
   const standingsResponse = await fetch(`${baseUrl}/standings?league=League%20A&group=Group%20A1`);
   const standings = await standingsResponse.json();
@@ -55,6 +58,10 @@ test("returns unknown matchday and result buckets without counting upcoming matc
   assert.deepEqual(data.resultsByMatchday, [
     { matchday: 1, homeWins: 1, draws: 0, awayWins: 0, unknownResults: 0 },
     { matchday: null, homeWins: 0, draws: 0, awayWins: 0, unknownResults: 1 },
+  ]);
+  assert.deepEqual(data.goalsByMatchday, [
+    { matchday: 1, goals: 2, scoredMatches: 1, missingScoreMatches: 0 },
+    { matchday: null, goals: null, scoredMatches: 0, missingScoreMatches: 1 },
   ]);
 });
 
@@ -93,4 +100,5 @@ test("returns a validation error for invalid filters and an empty overview for n
   assert.equal(empty.data.completedMatches, 0);
   assert.equal(empty.data.averageGoalsPerMatch, null);
   assert.deepEqual(empty.data.resultsByMatchday, []);
+  assert.deepEqual(empty.data.goalsByMatchday, []);
 });

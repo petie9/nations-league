@@ -6,7 +6,7 @@ function normalizeText(value) {
 }
 
 function normalizePositiveInteger(value, label) {
-  const text = normalizeText(value);
+  const text = typeof value === "number" ? String(value) : normalizeText(value);
   if (!/^\d+$/.test(text) || !Number.isSafeInteger(Number(text)) || Number(text) < 1) {
     throw new Error(`${label} must be a positive integer.`);
   }
@@ -64,6 +64,12 @@ function formatMetric(value, { decimals = 0 } = {}) {
 
 export function createOverviewViewModel(data) {
   const buckets = data.resultsByMatchday;
+  const goalRows = data.goalsByMatchday.map((bucket) => ({
+    label: bucket.matchday === null ? "Unknown matchday" : `Matchday ${bucket.matchday}`,
+    value: bucket.goals,
+    status: !bucket.scoredMatches ? "Unavailable" : bucket.missingScoreMatches ? "Partial" : "Complete",
+  }));
+  const orderedGoals = data.goalsByMatchday.filter((bucket) => bucket.matchday !== null);
   const unknown = buckets.reduce((total, bucket) => total + bucket.unknownResults, 0);
   const series = [
     ["Home wins", "homeWins", "#e76f51"],
@@ -72,6 +78,18 @@ export function createOverviewViewModel(data) {
     ...(unknown ? [["Unknown results", "unknownResults", "#8d5ea6"]] : []),
   ];
   return {
+    goalRows,
+    goalsChart: {
+      labels: orderedGoals.map((bucket) => `Matchday ${bucket.matchday}`),
+      datasets: [{
+        label: "Goals",
+        data: orderedGoals.map((bucket) => bucket.goals),
+        borderColor: "#176b70",
+        backgroundColor: "#176b70",
+        pointRadius: 5,
+        pointStyle: orderedGoals.map((bucket) => bucket.missingScoreMatches ? "triangle" : "circle"),
+      }],
+    },
     resultsChart: {
       labels: buckets.map((bucket) => bucket.matchday === null ? "Unknown matchday" : `Matchday ${bucket.matchday}`),
       datasets: series.map(([label, key, color]) => ({

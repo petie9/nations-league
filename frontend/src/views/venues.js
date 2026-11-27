@@ -2,8 +2,11 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { getStandingsRankings } from "../api/overview.js";
 import { getAppConfig, getVenueMatches, getVenues } from "../api/venues.js";
+import { getTeamTravel } from "../api/teams.js";
 import { createCountryPicker } from "../components/countryPicker.js";
 import { createStandingsHistoryChart } from "../components/standingsHistoryChart.js";
+import { renderTeamTravel } from "../components/teamTravel.js";
+import { createTravelModel } from "../utils/teamTravel.js";
 import {
   createVenueMarkerViewModel,
   createVenueViewModel,
@@ -82,7 +85,7 @@ function venueOutcomeDetails(venue) {
   return details;
 }
 
-export async function renderVenuesView(container) {
+export async function renderVenuesView(container, { signal } = {}) {
   const section = node("section", "view view-venues");
   section.append(node("p", "eyebrow", "Geographic exploration"));
   section.append(node("h1", "view-title", "Stadiums and venues"));
@@ -101,7 +104,10 @@ export async function renderVenuesView(container) {
   mapStatus.setAttribute("role", "status");
   const mapHost = node("div", "venue-map");
   mapHost.setAttribute("aria-label", "Map of approximate host-city match venues");
-  mapColumn.append(teamFilter, mapStatus, mapHost);
+  const travelStatus = node("p", "view-status", "Select a country to see its journey.");
+  travelStatus.setAttribute("role", "status");
+  const travelContent = node("div", "team-travel-content");
+  mapColumn.append(teamFilter, mapStatus, mapHost, travelStatus, travelContent);
 
   const listColumn = node("section", "panel venue-list-panel");
   listColumn.append(node("h2", "", "Venue list"));
@@ -114,10 +120,34 @@ export async function renderVenuesView(container) {
   section.append(layout, chartHost);
   container.replaceChildren(section);
 
+  let active = true;
+  let map = null;
+  let historyChart = null;
+  let venueDetailVersion = 0;
+  let travelVersion = 0;
+  const preventPageScroll = (event) => event.preventDefault();
+  function cleanup() {
+    if (!active) return;
+    active = false;
+    venueDetailVersion++;
+    travelVersion++;
+    signal?.removeEventListener("abort", cleanup);
+    historyChart?.destroy();
+    mapHost.removeEventListener("wheel", preventPageScroll, true);
+    map?.stop();
+    map?.remove();
+  }
+  if (signal?.aborted) {
+    cleanup();
+    return cleanup;
+  }
+  signal?.addEventListener("abort", cleanup, { once: true });
   const [venueResponse, appConfig] = await Promise.all([getVenues(), getAppConfig()]);
+  if (!active) return cleanup;
   const venues = venueResponse.data;
   const mapMessages = [];
   function addMapMessage(message, isError = false) {
+    if (!active) return;
     mapMessages.push(message);
     mapStatus.textContent = mapMessages.join(" ");
     if (isError) mapStatus.classList.add("status-error");
@@ -129,17 +159,17 @@ export async function renderVenuesView(container) {
   } catch (error) {
     addMapMessage(error.message, true);
   }
+  if (!active) return cleanup;
 
-  const map = L.map(mapHost, { scrollWheelZoom: true }).setView([49.5, 15], 4);
-  const preventPageScroll = (event) => event.preventDefault();
+  map = L.map(mapHost, { scrollWheelZoom: true }).setView([49.5, 15], 4);
   mapHost.addEventListener("wheel", preventPageScroll, { capture: true, passive: false });
   map.on("popupopen", (event) => {
     const popupContent = event.popup.getElement()?.querySelector(".leaflet-popup-content");
     if (popupContent) L.DomEvent.off(popupContent, "wheel", L.DomEvent.stopPropagation);
   });
   const markers = new Map();
+  const travelLayer = L.layerGroup().addTo(map);
   let selectedTeamId = null;
-  let venueDetailVersion = 0;
   const tileLayer = L.tileLayer(appConfig.mapTileUrl, {
     attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>",
     maxZoom: 18,
@@ -151,7 +181,7 @@ export async function renderVenuesView(container) {
   });
   tileLayer.addTo(map);
 
-  const historyChart = createStandingsHistoryChart(chartHost);
+  historyChart = createStandingsHistoryChart(chartHost);
   historyChart.clear();
   function updateTeamHighlights() {
     for (const button of section.querySelectorAll(".venue-select, .venue-map-marker")) {
@@ -159,6 +189,54 @@ export async function renderVenuesView(container) {
       const highlighted = selectedTeamId !== null && isVenueHighlightedForTeam(venue, selectedTeamId);
       button.classList.toggle("team-highlight", highlighted);
       button.classList.toggle("team-muted", selectedTeamId !== null && !highlighted);
+    }
+  }
+
+  async function loadTravel(team) {
+    const version = ++travelVersion;
+    travelLayer.clearLayers();
+    travelContent.replaceChildren();
+    travelStatus.classList.remove("status-error");
+    if (!team) {
+      travelStatus.textContent = "Select a country to see its journey.";
+      return;
+    }
+    travelStatus.textContent = "Loading journey…";
+    try {
+      const { data } = await getTeamTravel(team.teamId);
+      if (!active || version !== travelVersion) return;
+      const model = createTravelModel(data);
+      const legLayers = new Map();
+      for (const stop of model.stops) {
+        if (!stop.coordinates) continue;
+        const label = stop.ordered ? String(stop.blockIndex + 1) : "?";
+        L.marker(stop.coordinates, {
+          interactive: false,
+          icon: L.divIcon({ className: "journey-stop", html: label, iconSize: [24, 24] }),
+        }).addTo(travelLayer);
+      }
+      for (const leg of model.legs) {
+        if (!leg.coordinates) continue;
+        const layer = leg.zeroDistance
+          ? L.circleMarker(leg.coordinates[0], { radius: 16, className: "journey-zero", interactive: false, color: "#b45309", weight: 3, fillOpacity: 0 })
+          : L.polyline(leg.coordinates, { className: "journey-path", interactive: false, color: "#176b70", weight: 4, opacity: 0.75 });
+        layer.addTo(travelLayer);
+        legLayers.set(leg.index, layer);
+      }
+      renderTeamTravel(travelContent, model, (index) => {
+        for (const [legIndex, layer] of legLayers) {
+          layer.setStyle({ weight: legIndex === index ? 7 : 3, opacity: legIndex === index ? 1 : 0.65 });
+        }
+      });
+      travelStatus.textContent = "";
+      const points = model.stops.flatMap((stop) => stop.coordinates ? [stop.coordinates] : []);
+      if (points.length) map.fitBounds(points, { padding: [35, 35], maxZoom: 7, animate: false });
+    } catch (error) {
+      if (!active || version !== travelVersion) return;
+      travelLayer.clearLayers();
+      travelContent.replaceChildren();
+      travelStatus.textContent = error.message;
+      travelStatus.classList.add("status-error");
     }
   }
 
@@ -170,6 +248,7 @@ export async function renderVenuesView(container) {
     } else {
       historyChart.clear();
     }
+    loadTravel(team);
   }).setRankings(rankings);
 
   if (!venues.some((venue) => createVenueViewModel(venue).canShowMarker)) {
@@ -203,7 +282,7 @@ export async function renderVenuesView(container) {
 
     try {
       const response = await getVenueMatches(venue.venueId);
-      if (requestVersion !== venueDetailVersion) return;
+      if (!active || requestVersion !== venueDetailVersion) return;
       const matchList = node("ul", "venue-match-list");
       for (const match of response.data) matchList.append(matchItem(match));
       detail.replaceChildren(
@@ -214,7 +293,7 @@ export async function renderVenuesView(container) {
         response.data.length ? matchList : node("p", "view-status", "No completed matches are recorded for this venue."),
       );
     } catch (error) {
-      if (requestVersion !== venueDetailVersion) return;
+      if (!active || requestVersion !== venueDetailVersion) return;
       detail.replaceChildren(
         node("h3", "", venue.stadiumName),
         node("p", "status-error", error.message),
@@ -272,10 +351,5 @@ export async function renderVenuesView(container) {
     select(venues[0].venueId);
   }
 
-  return () => {
-    historyChart.destroy();
-    mapHost.removeEventListener("wheel", preventPageScroll, true);
-    map.stop();
-    map.remove();
-  };
+  return cleanup;
 }

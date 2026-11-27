@@ -24,6 +24,7 @@ export function renderChart(canvas, tableContainer, chartData, options = {}) {
   }
 
   const type = options.type || "bar";
+  canvas.dataset.chartType = type;
   let scales = {};
   if (type === "radar") {
     scales = {
@@ -61,7 +62,7 @@ export function renderChart(canvas, tableContainer, chartData, options = {}) {
       maintainAspectRatio: false,
       plugins: {
         title: { display: true, text: options.title || "" },
-        legend: { display: chartData.datasets.length > 1 },
+        legend: { display: type === "doughnut" || chartData.datasets.length > 1 },
       },
       scales,
     },

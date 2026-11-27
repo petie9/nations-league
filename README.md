@@ -84,15 +84,18 @@ the API runs on a separate host.
 - Matchday positions are reconstructed from completed results using points,
   goal difference, goals scored, and team name. They are labeled as
   reconstructions rather than official historical snapshots.
-- Overview combines matchday outcome trends and tournament totals with team
-  home/away wins, draws, and losses. Tournament and team-result filters are
-  independent. Player comparison uses per-metric 0–100 percentiles and retains
-  the original values in an accessible table.
+- Overview combines matchday goal and outcome trends and tournament totals
+  with home/away result doughnuts. Goal subtotals mark incomplete scores;
+  unknown matchdays are listed separately. Exact values are available in
+  accessible details. Tournament and team-result filters are independent.
+  Player comparison retains original values in an accessible table.
 - Team travel uses all completed matches, independent of filters. It sums
   great-circle distances between consecutive venues using approximate
   host-city coordinates, not actual routes or stadium locations. Missing
   locations and uncertain match ordering produce unavailable legs and a
   clearly labeled partial total; they are never bridged or counted as zero.
+  Select a country in Venues to show numbered stops, selectable legs and the
+  total on the map; journey details provide dates and exact leg values.
 - Match-level goal-scoring-method categories are not available in the match
   archive. Player summary goal categories are available separately.
 - The Venues view lets users browse participating countries or type part of a
@@ -140,7 +143,7 @@ npm run build
 
 The performance check rebuilds the frontend, imports the checked-in archive
 into a temporary in-memory database, and runs headless Chrome/Chromium browser
-checks for the combined view and map scrolling. It verifies the initial
+checks for the combined view, map travel, goals, and map scrolling. It verifies the initial
 dashboard render is under 3 seconds and a common local filter is under 1
 second. If Chrome is not at a standard install path, set `CHROME_PATH` to its
 executable. The automated tests never write to the generated database or

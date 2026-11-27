@@ -22,7 +22,10 @@ export function getOverview(database, filters = {}) {
       SUM(CASE WHEN m.result = 'HOME_WIN' THEN 1 ELSE 0 END) AS home_wins,
       SUM(CASE WHEN m.result = 'DRAW' THEN 1 ELSE 0 END) AS draws,
       SUM(CASE WHEN m.result = 'AWAY_WIN' THEN 1 ELSE 0 END) AS away_wins,
-      SUM(CASE WHEN m.result IS NULL THEN 1 ELSE 0 END) AS unknown_results
+      SUM(CASE WHEN m.result IS NULL THEN 1 ELSE 0 END) AS unknown_results,
+      SUM(CASE WHEN m.home_score IS NOT NULL AND m.away_score IS NOT NULL THEN m.home_score + m.away_score END) AS goals,
+      SUM(CASE WHEN m.home_score IS NOT NULL AND m.away_score IS NOT NULL THEN 1 ELSE 0 END) AS scored_matches,
+      SUM(CASE WHEN m.home_score IS NULL OR m.away_score IS NULL THEN 1 ELSE 0 END) AS missing_score_matches
     FROM matches m ${completed.sql}
     GROUP BY m.matchday
     ORDER BY m.matchday IS NULL, m.matchday
@@ -44,6 +47,12 @@ export function getOverview(database, filters = {}) {
         draws: row.draws,
         awayWins: row.away_wins,
         unknownResults: row.unknown_results,
+      })),
+      goalsByMatchday: breakdown.map((row) => ({
+        matchday: row.matchday,
+        goals: row.goals,
+        scoredMatches: row.scored_matches,
+        missingScoreMatches: row.missing_score_matches,
       })),
     },
   };
