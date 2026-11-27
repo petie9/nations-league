@@ -28,14 +28,28 @@ test("provides consistent chart and readable table alternatives", () => {
     awayWins: 2,
     averageGoalsPerMatch: 2.5,
     attendance: null,
+    resultsByMatchday: [
+      { matchday: 1, homeWins: 3, draws: 1, awayWins: 1, unknownResults: 0 },
+      { matchday: null, homeWins: 2, draws: 2, awayWins: 1, unknownResults: 1 },
+    ],
   });
 
-  assert.deepEqual(model.resultsChart.labels, ["Home wins", "Draws", "Away wins"]);
-  assert.deepEqual(model.resultsChart.values, [5, 3, 2]);
+  assert.deepEqual(model.resultsChart.labels, ["Matchday 1", "Unknown matchday"]);
+  assert.deepEqual(model.resultsChart.datasets.map((item) => item.data), [[3, 2], [1, 2], [1, 1], [0, 1]]);
+  assert.match(model.resultsSummary, /5 home wins, 3 draws, 2 away wins/i);
   assert.deepEqual(model.tableRows[3], ["Average goals per completed match", "2.50"]);
   assert.deepEqual(model.tableRows[4], ["Recorded attendance", "Not available"]);
 });
 
 test("rejects invalid matchday filter values instead of silently coercing them", () => {
   assert.throws(() => normalizeOverviewFilters({ matchday: "1.5" }), /Matchday must be a positive integer/);
+});
+
+test("produces an empty matchday chart and zero summary for no completed results", () => {
+  const model = createOverviewViewModel({
+    completedMatches: 0, upcomingFixtures: 2, goals: 0, homeWins: 0, draws: 0, awayWins: 0,
+    averageGoalsPerMatch: null, attendance: null, resultsByMatchday: [],
+  });
+  assert.deepEqual(model.resultsChart.labels, []);
+  assert.match(model.resultsSummary, /0 home wins, 0 draws, 0 away wins/);
 });

@@ -63,12 +63,22 @@ function formatMetric(value, { decimals = 0 } = {}) {
 }
 
 export function createOverviewViewModel(data) {
+  const buckets = data.resultsByMatchday;
+  const unknown = buckets.reduce((total, bucket) => total + bucket.unknownResults, 0);
+  const series = [
+    ["Home wins", "homeWins", "#e76f51"],
+    ["Draws", "draws", "#687987"],
+    ["Away wins", "awayWins", "#176b70"],
+    ...(unknown ? [["Unknown results", "unknownResults", "#8d5ea6"]] : []),
+  ];
   return {
     resultsChart: {
-      labels: ["Home wins", "Draws", "Away wins"],
-      values: [data.homeWins, data.draws, data.awayWins],
-      description: "Completed match results by outcome.",
+      labels: buckets.map((bucket) => bucket.matchday === null ? "Unknown matchday" : `Matchday ${bucket.matchday}`),
+      datasets: series.map(([label, key, color]) => ({
+        label, data: buckets.map((bucket) => bucket[key]), borderColor: color, backgroundColor: color,
+      })),
     },
+    resultsSummary: `${data.homeWins} home wins, ${data.draws} draws, ${data.awayWins} away wins${unknown ? `, ${unknown} unknown results` : ""}.`,
     tableRows: [
       ["Completed matches", formatMetric(data.completedMatches)],
       ["Upcoming fixtures", formatMetric(data.upcomingFixtures)],

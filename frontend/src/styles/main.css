@@ -11,6 +11,71 @@
   box-sizing: border-box;
 }
 
+.travel-timeline {
+  display: grid;
+  gap: 1rem;
+  margin-left: 0.55rem;
+  padding-left: 1.6rem;
+  border-left: 2px dashed #8cbab5;
+  list-style: none;
+}
+
+.travel-leg {
+  display: grid;
+  position: relative;
+  gap: 0.3rem;
+}
+
+.travel-leg::before {
+  position: absolute;
+  top: 0.25rem;
+  left: -2.05rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid #176b70;
+  border-radius: 50%;
+  background: #fff;
+  content: "";
+}
+
+.travel-summary {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.travel-leg-track {
+  display: block;
+  height: 0.7rem;
+  border: 1px solid #176b70;
+  border-radius: 1rem;
+  background: #edf4f3;
+}
+
+.travel-leg-track.is-unavailable {
+  border-style: dashed;
+  background: #f2f2f2;
+}
+
+.travel-leg-fill {
+  display: block;
+  min-width: 0.3rem;
+  height: 100%;
+  border-radius: inherit;
+  background: #176b70;
+}
+
+.travel-leg-track.is-unavailable .travel-leg-fill {
+  display: none;
+}
+
+.travel-note {
+  color: #525c65;
+}
+
+.travel-table {
+  width: 100%;
+}
+
 body {
   margin: 0;
   min-width: 320px;
@@ -153,6 +218,11 @@ select:focus-visible {
   border-radius: 0.8rem;
   background: #fff;
   box-shadow: 0 0.3rem 1.3rem rgb(33 37 41 / 3%);
+}
+
+.filter-heading {
+  margin: 1.5rem 0 0;
+  font-size: 1rem;
 }
 
 .filter-form {

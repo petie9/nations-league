@@ -9,3 +9,7 @@ export function getTeamHomeAway(teamId, filters = {}) {
     `/api/v1/teams/${encodeURIComponent(teamId)}/results${queryString(filters)}`,
   );
 }
+
+export function getTeamTravel(teamId) {
+  return requestJson(`/api/v1/teams/${encodeURIComponent(teamId)}/travel`);
+}

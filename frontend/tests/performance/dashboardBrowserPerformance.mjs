@@ -67,21 +67,20 @@ test("renders the initial dashboard under 3 seconds and filters under 1 second",
   assert.deepEqual(await page.locator(".primary-nav button").allTextContents(), [
     "Overview",
     "Venues",
-    "Teams",
     "Player Comparison",
   ]);
   assert.equal(await page.locator(".metric-grid").count(), 0);
 
-  const previousStatus = await page.locator(".view-status").textContent();
+  const previousStatus = await page.locator(".view-overview > .view-status").textContent();
   const filterStartedAt = performance.now();
-  await page.getByLabel("League").selectOption({ label: "League A" });
+  await page.getByRole("form", { name: "Filter tournament data" }).getByLabel("League").selectOption({ label: "League A" });
   await Promise.all([
     page.waitForResponse((response) =>
       response.url().includes("/api/v1/overview") && response.status() === 200),
-    page.getByRole("button", { name: "Apply filters" }).click(),
+    page.getByRole("form", { name: "Filter tournament data" }).getByRole("button", { name: "Apply filters" }).click(),
   ]);
   await page.waitForFunction(
-    (status) => document.querySelector(".view-status")?.textContent !== status,
+    (status) => document.querySelector(".view-overview > .view-status")?.textContent !== status,
     previousStatus,
   );
   const filterDuration = performance.now() - filterStartedAt;

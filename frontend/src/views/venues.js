@@ -131,6 +131,12 @@ export async function renderVenuesView(container) {
   }
 
   const map = L.map(mapHost, { scrollWheelZoom: true }).setView([49.5, 15], 4);
+  const preventPageScroll = (event) => event.preventDefault();
+  mapHost.addEventListener("wheel", preventPageScroll, { capture: true, passive: false });
+  map.on("popupopen", (event) => {
+    const popupContent = event.popup.getElement()?.querySelector(".leaflet-popup-content");
+    if (popupContent) L.DomEvent.off(popupContent, "wheel", L.DomEvent.stopPropagation);
+  });
   const markers = new Map();
   let selectedTeamId = null;
   let venueDetailVersion = 0;
@@ -231,7 +237,6 @@ export async function renderVenuesView(container) {
   for (const location of groupVenuesByLocation(venues)) {
     const markerContents = node("div", "venue-marker-group");
     L.DomEvent.disableClickPropagation(markerContents);
-    L.DomEvent.disableScrollPropagation(markerContents);
     for (const venue of location.venues) {
       const viewModel = createVenueMarkerViewModel(venue);
       const markerButton = node("button", "venue-map-marker");
@@ -269,6 +274,7 @@ export async function renderVenuesView(container) {
 
   return () => {
     historyChart.destroy();
+    mapHost.removeEventListener("wheel", preventPageScroll, true);
     map.stop();
     map.remove();
   };

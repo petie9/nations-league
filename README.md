@@ -1,9 +1,9 @@
 # Nations League Analytics
 
 An English-language analytics dashboard for the CSV data in `archive/`. Its
-four views provide tournament summaries, approximate host-city mapping with
-inline venue history and group-position charts, team home/away W-D-L
-comparisons, and a two-player percentile comparison.
+three views provide tournament and team analytics, approximate host-city
+mapping with inline venue history and group-position charts, and a two-player
+percentile comparison.
 
 ## Requirements
 
@@ -84,9 +84,15 @@ the API runs on a separate host.
 - Matchday positions are reconstructed from completed results using points,
   goal difference, goals scored, and team name. They are labeled as
   reconstructions rather than official historical snapshots.
-- The Teams view contains only grouped home/away wins, draws, and losses.
-  Player comparison uses per-metric 0–100 percentiles and retains the original
-  values in an accessible table.
+- Overview combines matchday outcome trends and tournament totals with team
+  home/away wins, draws, and losses. Tournament and team-result filters are
+  independent. Player comparison uses per-metric 0–100 percentiles and retains
+  the original values in an accessible table.
+- Team travel uses all completed matches, independent of filters. It sums
+  great-circle distances between consecutive venues using approximate
+  host-city coordinates, not actual routes or stadium locations. Missing
+  locations and uncertain match ordering produce unavailable legs and a
+  clearly labeled partial total; they are never bridged or counted as zero.
 - Match-level goal-scoring-method categories are not available in the match
   archive. Player summary goal categories are available separately.
 - The Venues view lets users browse participating countries or type part of a
@@ -103,7 +109,9 @@ the API runs on a separate host.
   team's result and do not change with the selected country.
 - The archive has no stadium coordinates. Venue map points use approximate
   city-level coordinates from the static lookup; they are not stadium
-  locations. Unmapped locations remain unavailable. The map supports zoom;
+  locations. Unmapped locations remain unavailable. Wheel gestures over the
+  map zoom it without scrolling the surrounding page; wheel gestures outside
+  the map scroll the page normally. The map supports zoom;
   separate stadiums at shared coordinates remain individually selectable.
   Tiles are provided by OpenStreetMap, and the map displays its attribution.
 - Map tile access requires a network connection. Venue match history and other
@@ -131,13 +139,15 @@ npm run build
 ```
 
 The performance check rebuilds the frontend, imports the checked-in archive
-into a temporary in-memory database, and runs a headless Chrome/Chromium
-browser. It verifies the initial dashboard render is under 3 seconds and a
-common local filter is under 1 second. If Chrome is not at a standard install
-path, set `CHROME_PATH` to its executable. The automated test never writes to
-the generated database or source archive.
+into a temporary in-memory database, and runs headless Chrome/Chromium browser
+checks for the combined view and map scrolling. It verifies the initial
+dashboard render is under 3 seconds and a common local filter is under 1
+second. If Chrome is not at a standard install path, set `CHROME_PATH` to its
+executable. The automated tests never write to the generated database or
+source archive.
 
-In the local browser walkthrough, verify all four navigation views, both
+In the local browser walkthrough, verify all three navigation views, team
+travel and both independent Overview filter sets, both
 independently filtered player selectors, chart value alternatives, and venue
 match history displayed in place. A blocked tile layer must leave venue history
 available; there is no standalone Matches or Standings view.

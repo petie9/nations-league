@@ -45,6 +45,8 @@ paths:
                     properties:
                       completedMatches:
                         type: integer
+                      upcomingFixtures:
+                        type: integer
                       goals:
                         type: integer
                       homeWins:
@@ -57,6 +59,11 @@ paths:
                         type: [number, "null"]
                       attendance:
                         type: [integer, "null"]
+                      resultsByMatchday:
+                        type: array
+                        description: Filtered completed outcomes, ordered by matchday with unknown matchday last.
+                        items:
+                          $ref: "#/components/schemas/MatchdayResults"
   /standings:
     get:
       summary: Get source final group standings
@@ -194,6 +201,29 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "404":
           $ref: "#/components/responses/NotFound"
+  /teams/{teamId}/travel:
+    get:
+      summary: Get estimated travel between all completed match venues for one team
+      description: No filters are accepted. Distances use approximate city coordinates and are not actual routes.
+      parameters:
+        - $ref: "#/components/parameters/teamId"
+      responses:
+        "200":
+          description: Ordered venue blocks, known and unavailable legs, and a complete or partial total.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/TeamTravel"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServerError"
   /players:
     get:
       summary: Search player options for either comparison selector
@@ -376,6 +406,97 @@ components:
           schema:
             $ref: "#/components/schemas/ApiError"
   schemas:
+    MatchdayResults:
+      type: object
+      required: [matchday, homeWins, draws, awayWins, unknownResults]
+      properties:
+        matchday:
+          type: [integer, "null"]
+          minimum: 1
+        homeWins:
+          type: integer
+          minimum: 0
+        draws:
+          type: integer
+          minimum: 0
+        awayWins:
+          type: integer
+          minimum: 0
+        unknownResults:
+          type: integer
+          minimum: 0
+    TeamTravel:
+      type: object
+      required: [team, scope, distanceUnit, coordinatePrecision, completeness, totalKm, blocks, legs]
+      properties:
+        team:
+          $ref: "#/components/schemas/Team"
+        scope:
+          const: all_completed_matches
+        distanceUnit:
+          const: km
+        coordinatePrecision:
+          const: approximate_city
+        completeness:
+          enum: [complete, partial, unavailable]
+        totalKm:
+          type: [number, "null"]
+          minimum: 0
+        blocks:
+          type: array
+          items:
+            type: object
+            required: [date, ordered, matches]
+            properties:
+              date:
+                type: [string, "null"]
+                format: date
+              ordered:
+                type: boolean
+              matches:
+                type: array
+                items:
+                  type: object
+                  required: [matchId, kickoffDate, kickoffTime, venue]
+                  properties:
+                    matchId:
+                      type: integer
+                    kickoffDate:
+                      type: string
+                      format: date
+                    kickoffTime:
+                      type: [string, "null"]
+                      format: date-time
+                    venue:
+                      type: [object, "null"]
+                      properties:
+                        venueId:
+                          type: integer
+                        stadiumName:
+                          type: string
+                        city:
+                          type: [string, "null"]
+                        countryCode:
+                          type: [string, "null"]
+        legs:
+          type: array
+          items:
+            type: object
+            required: [fromBlock, toBlock, status, distanceKm, reason]
+            properties:
+              fromBlock:
+                type: integer
+                minimum: 0
+              toBlock:
+                type: integer
+                minimum: 0
+              status:
+                enum: [known, unavailable]
+              distanceKm:
+                type: [number, "null"]
+                minimum: 0
+              reason:
+                enum: [null, location_unavailable, ambiguous_order]
     ApiError:
       type: object
       required: [error]
