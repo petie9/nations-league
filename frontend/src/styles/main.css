@@ -37,14 +37,10 @@
 }
 
 .journey-stop {
-  display: grid;
-  place-items: center;
   border: 2px solid #fff;
   border-radius: 50%;
-  color: #fff;
   background: #176b70;
-  font-size: 0.75rem;
-  font-weight: 700;
+  box-shadow: 0 0 0 1px #176b70;
   pointer-events: none;
 }
 

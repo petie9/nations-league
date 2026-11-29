@@ -209,10 +209,9 @@ export async function renderVenuesView(container, { signal } = {}) {
       const legLayers = new Map();
       for (const stop of model.stops) {
         if (!stop.coordinates) continue;
-        const label = stop.ordered ? String(stop.blockIndex + 1) : "?";
         L.marker(stop.coordinates, {
           interactive: false,
-          icon: L.divIcon({ className: "journey-stop", html: label, iconSize: [24, 24] }),
+          icon: L.divIcon({ className: "journey-stop", html: "", iconSize: [24, 24] }),
         }).addTo(travelLayer);
       }
       for (const leg of model.legs) {

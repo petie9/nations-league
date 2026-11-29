@@ -47,10 +47,8 @@ export function renderTeamTravel(container, model, onSelectLeg) {
   table.append(header, body);
   const tableScroll = node("div", "table-scroll");
   tableScroll.append(table);
-  const stops = node("ol", "travel-stops");
-  for (const block of model.blocks) stops.append(node("li", "", block));
   const details = node("details", "travel-details");
-  details.append(node("summary", "", "Journey details"), stops, tableScroll);
+  details.append(node("summary", "", "Journey details"), tableScroll);
   container.replaceChildren(summary, note, legControls, selected, details);
   if (model.legs.length) selectLeg(model.legs[0]);
   else selected.textContent = "At least two completed matches are needed.";

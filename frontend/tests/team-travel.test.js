@@ -61,3 +61,52 @@ test("builds map geometry only for known ordered legs, retaining zero and overla
   assert.equal(model.legs[4].coordinates, null);
   assert.equal(model.stops[4].ordered, false);
 });
+
+test("keeps every supplied route leg, including the final Trnava zero leg", () => {
+  const venue = (venueId, stadiumName, city, latitude, longitude) => ({
+    venueId, stadiumName, city, countryCode: "HUN",
+    latitude, longitude, locationPrecision: "approximate_city",
+  });
+  const block = (matchId, kickoffDate, matchVenue) => ({
+    date: kickoffDate, ordered: true,
+    matches: [{ matchId, kickoffDate, venue: matchVenue }],
+  });
+  const leg = (fromBlock, toBlock, distanceKm) => ({
+    fromBlock, toBlock, status: "known", distanceKm, reason: null,
+  });
+  const budapest = venue(1, "Puskás Aréna", "Budapest", 47.4979, 19.0402);
+  const belfast = venue(2, "Clearer Twist National Stadium at Windsor Park", "Belfast", 54.581, -5.956);
+  const trnava = venue(3, "Štadión Antona Malatinského", "Trnava", 48.3774, 17.5872);
+  const hungary = createTravelModel({
+    team: { teamName: "Hungary" }, completeness: "complete", totalKm: 3950.7,
+    blocks: [
+      block(2048012, "2026-09-25", budapest),
+      block(2047986, "2026-09-28", belfast),
+      block(2047962, "2026-10-02", budapest),
+      block(2047932, "2026-10-05", trnava),
+    ],
+    legs: [leg(0, 1, 1902.4), leg(1, 2, 1902.4), leg(2, 3, 145.9)],
+  });
+  assert.deepEqual(
+    hungary.legs.map((journeyLeg) => journeyLeg.distanceLabel),
+    ["1902.4 km", "1902.4 km", "145.9 km"],
+  );
+  assert.match(hungary.legs[2].from, /Puskás Aréna/);
+  assert.match(hungary.legs[2].to, /Štadión Antona Malatinského/);
+
+  const ukraine = createTravelModel({
+    team: { teamName: "Ukraine" }, completeness: "complete", totalKm: 4379.3,
+    blocks: [
+      block(2048012, "2026-09-25", budapest),
+      block(2047991, "2026-09-28", venue(4, "Boris Paichadze National Stadium", "Tbilisi", 41.7151, 44.8271)),
+      block(2047959, "2026-10-02", trnava),
+      block(2047932, "2026-10-05", trnava),
+    ],
+    legs: [leg(0, 1, 2128.9), leg(1, 2, 2250.4), leg(2, 3, 0)],
+  });
+  assert.equal(ukraine.stops.length, 4);
+  assert.equal(ukraine.legs.length, 3);
+  assert.equal(ukraine.legs[2].distanceLabel, "0.0 km");
+  assert.match(ukraine.legs[2].from, /2026-10-02/);
+  assert.match(ukraine.legs[2].to, /2026-10-05/);
+});

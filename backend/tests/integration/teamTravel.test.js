@@ -75,3 +75,27 @@ test("returns all matches without pagination and distinguishes zero from no know
   assert.equal(unknown.totalKm, null);
   assert.equal(unknown.completeness, "unavailable");
 });
+
+test("serializes the final zero-distance leg for repeated stadium visits", async (t) => {
+  const database = openDatabase(":memory:");
+  database.exec(`
+    INSERT INTO teams (team_id, team_name, team_code) VALUES (1, 'Ukraine', 'UKR'), (2, 'Opponent', 'OPP');
+    INSERT INTO venues (venue_id, stadium_name, latitude, longitude, location_precision, venue_key)
+      VALUES (1, 'Puskás Aréna', 47.4979, 19.0402, 'approximate_city', 'budapest'),
+             (2, 'Boris Paichadze National Stadium', 41.7151, 44.8271, 'approximate_city', 'tbilisi'),
+             (3, 'Štadión Antona Malatinského', 48.3774, 17.5872, 'approximate_city', 'trnava');
+    INSERT INTO matches (match_id, status, kickoff_date, kickoff_time, league_name, home_team_id, away_team_id, venue_id)
+      VALUES (2048012, 'FINISHED', '2026-09-25', '2026-09-25T18:45:00Z', 'League A', 1, 2, 1),
+             (2047991, 'FINISHED', '2026-09-28', '2026-09-28T16:00:00Z', 'League A', 2, 1, 2),
+             (2047959, 'FINISHED', '2026-10-02', '2026-10-02T18:45:00Z', 'League A', 1, 2, 3),
+             (2047932, 'FINISHED', '2026-10-05', '2026-10-05T18:45:00Z', 'League A', 2, 1, 3);
+  `);
+  const base = await setup(t, database);
+  const { data } = await (await fetch(`${base}/teams/1/travel`)).json();
+
+  assert.equal(data.blocks.length, 4);
+  assert.equal(data.legs.length, 3);
+  assert.deepEqual(data.legs[2], {
+    fromBlock: 2, toBlock: 3, status: "known", distanceKm: 0, reason: null,
+  });
+});

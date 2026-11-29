@@ -94,8 +94,9 @@ the API runs on a separate host.
   host-city coordinates, not actual routes or stadium locations. Missing
   locations and uncertain match ordering produce unavailable legs and a
   clearly labeled partial total; they are never bridged or counted as zero.
-  Select a country in Venues to show numbered stops, selectable legs and the
-  total on the map; journey details provide dates and exact leg values.
+  Select a country in Venues to show its journey locations, selectable legs,
+  and total on the map; Journey Details provides the ordered From-To table
+  with dates and exact leg values.
 - Match-level goal-scoring-method categories are not available in the match
   archive. Player summary goal categories are available separately.
 - The Venues view lets users browse participating countries or type part of a

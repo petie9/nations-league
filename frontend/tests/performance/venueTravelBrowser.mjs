@@ -38,12 +38,20 @@ test("shows selectable map legs and accessible distances, including overlapping 
   await page.getByText(/Map tiles could not be loaded/).waitFor();
   await page.locator(".venue-detail .venue-match").first().waitFor();
   assert.match(await page.locator(".travel-summary").textContent(), /222\.4 km/);
+  const markerLabels = await page.locator(".journey-stop").allTextContents();
+  assert.equal(markerLabels.length, 4);
+  assert.ok(markerLabels.every((label) => !/[0-9?]/.test(label)));
   assert.equal(await page.locator(".journey-path").count(), 2);
   assert.equal(await page.locator(".journey-zero").count(), 1);
+  assert.equal(await page.locator(".travel-stops").count(), 0);
   await page.getByRole("button", { name: /leg 3/i }).click();
   assert.match(await page.locator(".travel-selected-leg").textContent(), /0\.0 km/);
   await page.locator(".team-travel-content summary").click();
-  assert.match(await page.locator(".travel-table").innerText(), /Ground 4/);
+  const finalLeg = page.locator(".travel-table tbody tr").last();
+  assert.match(await finalLeg.innerText(), /Ground 3/);
+  assert.match(await finalLeg.innerText(), /Ground 4/);
+  assert.match(await finalLeg.innerText(), /0\.0 km/);
+  assert.equal(await page.locator(".travel-table tbody tr").count(), 3);
   await page.getByRole("button", { name: "Clear selection" }).click();
   assert.equal(await page.locator(".journey-path").count(), 0);
   assert.equal(await page.locator(".travel-summary").count(), 0);
@@ -142,4 +150,31 @@ test("ignores delayed travel after changing country and ignores delayed map setu
   } finally {
     releaseVenues();
   }
+});
+
+test("shows all Ukraine and Hungary journey rows including the final zero leg", async (t) => {
+  const { page } = await openDashboard(t);
+  await page.getByRole("button", { name: "Venues", exact: true }).click();
+
+  await chooseCountry(page, "Ukraine");
+  await page.waitForFunction(() => document.querySelector(".travel-summary")?.textContent.includes("Ukraine"));
+  await page.locator(".travel-details summary").click();
+  let rows = page.locator(".travel-table tbody tr");
+  assert.equal(await rows.count(), 3);
+  let lastCells = await rows.last().locator("td").allTextContents();
+  assert.match(lastCells[0], /2026-10-02/);
+  assert.match(lastCells[0], /Štadión Antona Malatinského/);
+  assert.match(lastCells[1], /2026-10-05/);
+  assert.match(lastCells[1], /Štadión Antona Malatinského/);
+  assert.equal(lastCells[2], "0.0 km");
+
+  await chooseCountry(page, "Hungary");
+  await page.waitForFunction(() => document.querySelector(".travel-summary")?.textContent.includes("Hungary"));
+  await page.locator(".travel-details summary").click();
+  rows = page.locator(".travel-table tbody tr");
+  assert.equal(await rows.count(), 3);
+  assert.deepEqual(
+    await page.locator(".travel-table tbody tr td:nth-child(3)").allTextContents(),
+    ["1902.4 km", "1902.4 km", "145.9 km"],
+  );
 });

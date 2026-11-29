@@ -123,3 +123,21 @@ test("rounds only after summing and does not invent an order when date and time 
   assert.equal(conflicting.blocks[0].ordered, false);
   assert.equal(conflicting.totalKm, null);
 });
+
+test("retains a final zero-distance leg between repeated stadium stops", () => {
+  const journey = createTravelJourney(team, [
+    match(2048012, "2026-09-25", "2026-09-25T18:45:00Z", 47.4979, 19.0402),
+    match(2047991, "2026-09-28", "2026-09-28T16:00:00Z", 41.7151, 44.8271),
+    match(2047959, "2026-10-02", "2026-10-02T18:45:00Z", 48.3774, 17.5872),
+    match(2047932, "2026-10-05", "2026-10-05T18:45:00Z", 48.3774, 17.5872),
+  ]);
+
+  assert.deepEqual(
+    journey.blocks.map((block) => block.matches[0].matchId),
+    [2048012, 2047991, 2047959, 2047932],
+  );
+  assert.equal(journey.legs.length, 3);
+  assert.deepEqual(journey.legs[2], {
+    fromBlock: 2, toBlock: 3, status: "known", distanceKm: 0, reason: null,
+  });
+});
