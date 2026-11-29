@@ -8,13 +8,14 @@ import { openDatabase } from "../../src/db/database.js";
 import { importArchive } from "../../src/ingestion/importArchive.js";
 import { writeArchiveFixture } from "../helpers/archiveFixture.js";
 
-async function withApplication(t) {
+async function withApplication(t, prepare = () => {}) {
   const archiveDir = mkdtempSync(path.join(os.tmpdir(), "nations-api-"));
   t.after(() => rmSync(archiveDir, { recursive: true, force: true }));
   writeArchiveFixture(archiveDir);
   const database = openDatabase(":memory:");
   t.after(() => database.close());
   importArchive({ database, archiveDir });
+  prepare(database);
 
   const server = createApp({ database }).listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
@@ -33,12 +34,35 @@ test("serves filtered overview and standings with the OpenAPI response shapes", 
   assert.equal(overviewResponse.status, 200);
   assert.equal(overview.data.completedMatches, 1);
   assert.equal(overview.data.upcomingFixtures, 0);
+  assert.deepEqual(overview.data.resultsByMatchday, [
+    { matchday: 1, homeWins: 1, draws: 0, awayWins: 0, unknownResults: 0 },
+  ]);
+  assert.deepEqual(overview.data.goalsByMatchday, [
+    { matchday: 1, goals: 2, scoredMatches: 1, missingScoreMatches: 0 },
+  ]);
 
   const standingsResponse = await fetch(`${baseUrl}/standings?league=League%20A&group=Group%20A1`);
   const standings = await standingsResponse.json();
   assert.equal(standingsResponse.status, 200);
   assert.equal(standings.data.length, 2);
   assert.equal(standings.data[0].team.teamName, "England");
+});
+
+test("returns unknown matchday and result buckets without counting upcoming matches", async (t) => {
+  const baseUrl = await withApplication(t, (database) => database.exec(`
+    INSERT INTO matches (match_id, status, kickoff_date, matchday, league_name, home_team_id, away_team_id, result)
+    VALUES (3, 'FINISHED', '2026-09-25', NULL, 'League A', 1, 2, NULL);
+  `));
+  const { data } = await (await fetch(`${baseUrl}/overview?league=League%20A`)).json();
+  assert.equal(data.completedMatches, 2);
+  assert.deepEqual(data.resultsByMatchday, [
+    { matchday: 1, homeWins: 1, draws: 0, awayWins: 0, unknownResults: 0 },
+    { matchday: null, homeWins: 0, draws: 0, awayWins: 0, unknownResults: 1 },
+  ]);
+  assert.deepEqual(data.goalsByMatchday, [
+    { matchday: 1, goals: 2, scoredMatches: 1, missingScoreMatches: 0 },
+    { matchday: null, goals: null, scoredMatches: 0, missingScoreMatches: 1 },
+  ]);
 });
 
 test("lists standings by group code or canonical group name without a league filter", async (t) => {
@@ -75,4 +99,6 @@ test("returns a validation error for invalid filters and an empty overview for n
   assert.equal(emptyResponse.status, 200);
   assert.equal(empty.data.completedMatches, 0);
   assert.equal(empty.data.averageGoalsPerMatch, null);
+  assert.deepEqual(empty.data.resultsByMatchday, []);
+  assert.deepEqual(empty.data.goalsByMatchday, []);
 });

@@ -1,7 +1,15 @@
 node_modules/
 dist/
+build/
 data/*.sqlite
 data/*.sqlite-shm
 data/*.sqlite-wal
-.env
+.env*
+!.env.example
 *.log
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

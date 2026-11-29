@@ -5,6 +5,7 @@ import { getOverview, listStandings } from "../../services/overviewService.js";
 import { getStandingsHistory, getStandingsRankings } from "../../services/standingsHistoryService.js";
 import { listVenueMatches, listVenues } from "../../services/venueService.js";
 import { getTeamHomeAway, listTeams } from "../../services/teamHomeAwayService.js";
+import { getTeamTravel } from "../../services/teamTravelService.js";
 import { comparePlayers, listPlayerFilters, listPlayers } from "../../services/playerService.js";
 
 const overviewQuery = {
@@ -83,6 +84,15 @@ export function createApiRouter(database, config = {}) {
       throw new ApiError(503, "DATA_UNAVAILABLE", "The analytics database is not ready.");
     }
     response.json(listTeams(database));
+  });
+  router.get("/teams/:teamId/travel", validateQuery({}), (request, response) => {
+    if (!database) {
+      return response.status(503).json({
+        error: { code: "DATA_UNAVAILABLE", message: "The analytics database is not ready." },
+      });
+    }
+    const teamId = parsePathInteger(request.params.teamId, "teamId");
+    response.json({ data: getTeamTravel(database, teamId) });
   });
   router.get(
     "/teams/:teamId/results",

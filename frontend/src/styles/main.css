@@ -11,6 +11,59 @@
   box-sizing: border-box;
 }
 
+.travel-summary {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.travel-leg-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.travel-leg-button {
+  min-height: 2.2rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid #176b70;
+  color: #176b70;
+  background: #fff;
+}
+
+.travel-leg-button:hover,
+.travel-leg-button[aria-pressed="true"] {
+  color: #fff;
+  background: #176b70;
+}
+
+.journey-stop {
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #176b70;
+  box-shadow: 0 0 0 1px #176b70;
+  pointer-events: none;
+}
+
+.travel-note {
+  color: #525c65;
+}
+
+.travel-table {
+  width: 100%;
+}
+
+.team-result-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1rem;
+}
+
+.goal-details summary,
+.travel-details summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
 body {
   margin: 0;
   min-width: 320px;
@@ -153,6 +206,11 @@ select:focus-visible {
   border-radius: 0.8rem;
   background: #fff;
   box-shadow: 0 0.3rem 1.3rem rgb(33 37 41 / 3%);
+}
+
+.filter-heading {
+  margin: 1.5rem 0 0;
+  font-size: 1rem;
 }
 
 .filter-form {
@@ -544,6 +602,10 @@ select:focus-visible {
 .chart-wrap {
   position: relative;
   height: 18rem;
+}
+
+.team-doughnut-wrap {
+  height: 15rem;
 }
 
 .player-comparison-grid {

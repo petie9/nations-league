@@ -1,7 +1,6 @@
 import "./styles/main.css";
 import { renderOverviewView } from "./views/overview.js";
 import { renderVenuesView } from "./views/venues.js";
-import { renderTeamComparisonView } from "./views/team-comparison.js";
 import { renderPlayerComparisonView } from "./views/player-comparison.js";
 
 const root = document.querySelector("#app");
@@ -46,10 +45,11 @@ root.replaceChildren(shell);
 const views = [
   { id: "overview", label: "Overview", render: renderOverviewView },
   { id: "venues", label: "Venues", render: renderVenuesView },
-  { id: "teams", label: "Teams", render: renderTeamComparisonView },
   { id: "player-comparison", label: "Player Comparison", render: renderPlayerComparisonView },
 ];
 let cleanupCurrentView = null;
+let navigationVersion = 0;
+let navigationController = null;
 const mobileNavigationQuery = window.matchMedia("(max-width: 760px)");
 
 function closeMobileNavigation(restoreFocus = false) {
@@ -102,9 +102,13 @@ document.addEventListener("keydown", (event) => {
 updateNavigationMode();
 
 async function navigate(viewId, options = {}) {
+  const version = ++navigationVersion;
   const view = views.find((item) => item.id === viewId) || views[0];
+  navigationController?.abort();
   cleanupCurrentView?.();
   cleanupCurrentView = null;
+  const controller = new AbortController();
+  navigationController = controller;
   for (const button of nav.querySelectorAll("button")) {
     button.setAttribute("aria-current", button.dataset.view === view.id ? "page" : "false");
   }
@@ -112,8 +116,15 @@ async function navigate(viewId, options = {}) {
     mobileNavigationQuery.matches && sidebar.classList.contains("is-open"),
   );
   try {
-    cleanupCurrentView = await view.render(content, options);
+    const cleanup = await view.render(content, { ...options, signal: controller.signal });
+    if (version !== navigationVersion) {
+      cleanup?.();
+      return;
+    }
+    cleanupCurrentView = cleanup;
   } catch (error) {
+    if (version !== navigationVersion) return;
+    controller.abort();
     content.replaceChildren();
     const message = document.createElement("p");
     message.className = "view-status status-error";

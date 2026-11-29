@@ -1,30 +1,27 @@
-function roleStatus(role, matchesPlayed) {
-  if (matchesPlayed === 0) {
-    return `No completed ${role.toLowerCase()} matches match the selected filters.`;
+function createRoleModel(label, results) {
+  const { matchesPlayed, wins, draws, losses } = results;
+  const unknown = matchesPlayed - wins - draws - losses;
+  const state = matchesPlayed === 0 ? "empty" : wins + draws + losses === 0 ? "unavailable" : "ready";
+  const labels = ["Wins", "Draws", "Losses"];
+  const values = [wins, draws, losses];
+  const colors = ["#176b70", "#687987", "#d05a3d"];
+  if (unknown) {
+    labels.push("Unknown");
+    values.push(unknown);
+    colors.push("#8d5ea6");
   }
-  return `${matchesPlayed} completed ${role.toLowerCase()} matches match the selected filters.`;
+  return {
+    label, matchesPlayed, wins, draws, losses, unknown, state,
+    chart: { labels, datasets: [{ label, data: values, backgroundColor: colors }] },
+  };
 }
 
 export function createTeamComparisonModel(comparison) {
-  const { home, away } = comparison;
   return {
     teamName: comparison.team.teamName,
-    homeStatus: roleStatus("home", home.matchesPlayed),
-    awayStatus: roleStatus("away", away.matchesPlayed),
-    resultsChart: {
-      labels: ["Wins", "Draws", "Losses"],
-      datasets: [
-        {
-          label: "Home",
-          data: [home.wins, home.draws, home.losses],
-          backgroundColor: "#176b70",
-        },
-        {
-          label: "Away",
-          data: [away.wins, away.draws, away.losses],
-          backgroundColor: "#e76f51",
-        },
-      ],
+    roles: {
+      home: createRoleModel("Home", comparison.home),
+      away: createRoleModel("Away", comparison.away),
     },
   };
 }

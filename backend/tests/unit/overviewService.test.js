@@ -31,7 +31,50 @@ test("separates completed results from scheduled fixtures and calculates totals"
     awayWins: 0,
     averageGoalsPerMatch: 2,
     attendance: 90000,
+    resultsByMatchday: [{ matchday: 1, homeWins: 1, draws: 0, awayWins: 0, unknownResults: 0 }],
+    goalsByMatchday: [{ matchday: 1, goals: 2, scoredMatches: 1, missingScoreMatches: 0 }],
   });
+
+});
+
+test("aggregates known score pairs by filtered matchday and reports missing scores", (t) => {
+  const database = createFixtureDatabase(t);
+  database.exec(`
+    INSERT INTO matches (match_id, status, kickoff_date, matchday, league_name, group_name,
+      home_team_id, away_team_id, home_score, away_score)
+    VALUES (3, 'FINISHED', '2026-09-25', 2, 'League A', 'Group A1', 1, 2, 0, 0),
+      (4, 'FINISHED', '2026-09-25', 2, 'League A', 'Group A1', 1, 2, 2, NULL),
+      (5, 'FINISHED', '2026-09-26', 3, 'League A', 'Group A1', 1, 2, NULL, NULL),
+      (6, 'FINISHED', '2026-09-27', NULL, 'League A', 'Group A1', 1, 2, 1, 2),
+      (7, 'FINISHED', '2026-09-28', 2, 'League B', 'Group B1', 1, 2, 4, 2);
+  `);
+  assert.deepEqual(getOverview(database, { league: "League A", group: "Group A1" }).data.goalsByMatchday, [
+    { matchday: 1, goals: 2, scoredMatches: 1, missingScoreMatches: 0 },
+    { matchday: 2, goals: 0, scoredMatches: 1, missingScoreMatches: 1 },
+    { matchday: 3, goals: null, scoredMatches: 0, missingScoreMatches: 1 },
+    { matchday: null, goals: 3, scoredMatches: 1, missingScoreMatches: 0 },
+  ]);
+  assert.deepEqual(getOverview(database, { matchday: 2, dateFrom: "2026-09-28" }).data.goalsByMatchday, [
+    { matchday: 2, goals: 6, scoredMatches: 1, missingScoreMatches: 0 },
+  ]);
+  assert.deepEqual(getOverview(database, { league: "League Z" }).data.goalsByMatchday, []);
+});
+
+test("breaks filtered completed matches down by matchday and unknown outcomes", (t) => {
+  const database = createFixtureDatabase(t);
+  database.exec(`
+    INSERT INTO matches (match_id, status, kickoff_date, matchday, league_name, group_name,
+      home_team_id, away_team_id, result)
+    VALUES (3, 'FINISHED', '2026-09-25', 2, 'League A', 'Group A1', 1, 2, 'DRAW'),
+      (4, 'FINISHED', '2026-09-26', NULL, 'League A', 'Group A1', 1, 2, NULL),
+      (5, 'FINISHED', '2026-09-27', 2, 'League B', 'Group B1', 1, 2, 'AWAY_WIN');
+  `);
+  assert.deepEqual(getOverview(database, { league: "League A" }).data.resultsByMatchday, [
+    { matchday: 1, homeWins: 1, draws: 0, awayWins: 0, unknownResults: 0 },
+    { matchday: 2, homeWins: 0, draws: 1, awayWins: 0, unknownResults: 0 },
+    { matchday: null, homeWins: 0, draws: 0, awayWins: 0, unknownResults: 1 },
+  ]);
+  assert.equal(getOverview(database, { matchday: 2, dateFrom: "2026-09-27" }).data.resultsByMatchday[0].awayWins, 1);
 });
 
 test("applies competition and date filters and preserves no-data averages", (t) => {
