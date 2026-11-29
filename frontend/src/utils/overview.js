@@ -57,38 +57,84 @@ export function normalizeOverviewFilters(values = {}) {
   );
 }
 
-function formatMetric(value, { decimals = 0 } = {}) {
-  if (value === null || value === undefined || !Number.isFinite(Number(value))) return "Not available";
-  return Number(value).toFixed(decimals);
+function createTeamGoalsChart(teamGoals) {
+  const totalsByTeam = new Map();
+  for (const row of teamGoals) {
+    const existing = totalsByTeam.get(row.team.teamId);
+    if (existing) {
+      existing.goals += row.goals;
+    } else {
+      totalsByTeam.set(row.team.teamId, {
+        teamId: row.team.teamId,
+        teamName: row.team.teamName,
+        teamCode: row.team.teamCode,
+        goals: row.goals,
+      });
+    }
+  }
+  const dataRows = [...totalsByTeam.values()].sort((left, right) => (
+    left.teamName.localeCompare(right.teamName) || left.teamId - right.teamId
+  ));
+  const cells = dataRows.filter((team) => team.goals > 0);
+  return {
+    cells,
+    dataRows,
+    accessibleDescription: dataRows.length
+      ? dataRows.map((team) => `${team.teamName}: ${team.goals} goals.`).join(" ")
+      : "No completed team goals are available.",
+  };
 }
 
 export function createOverviewViewModel(data) {
   const buckets = data.resultsByMatchday;
-  const goalRows = data.goalsByMatchday.map((bucket) => ({
-    label: bucket.matchday === null ? "Unknown matchday" : `Matchday ${bucket.matchday}`,
-    value: bucket.goals,
-    status: !bucket.scoredMatches ? "Unavailable" : bucket.missingScoreMatches ? "Partial" : "Complete",
-  }));
-  const orderedGoals = data.goalsByMatchday.filter((bucket) => bucket.matchday !== null);
+  const teamGoalsChart = createTeamGoalsChart(data.teamGoals);
+  const scoredGoals = data.goalsByMatchday.filter((bucket) => bucket.scoredMatches > 0);
+  const goalsAccessibleDescription = scoredGoals.length
+    ? scoredGoals.map((bucket) => {
+      const label = bucket.matchday === null ? "Unknown matchday" : `Matchday ${bucket.matchday}`;
+      return `${label}: Home goals ${bucket.homeGoals}, Away goals ${bucket.awayGoals}.`;
+    }).join(" ")
+    : "No completed matchday goals with complete scores.";
   const unknown = buckets.reduce((total, bucket) => total + bucket.unknownResults, 0);
+  const incompleteGoalMatches = data.goalsByMatchday.reduce(
+    (total, bucket) => total + bucket.missingScoreMatches,
+    0,
+  );
   const series = [
     ["Home wins", "homeWins", "#e76f51"],
     ["Draws", "draws", "#687987"],
     ["Away wins", "awayWins", "#176b70"],
     ...(unknown ? [["Unknown results", "unknownResults", "#8d5ea6"]] : []),
   ];
+  const resultsAccessibleDescription = buckets.length
+    ? buckets.map((bucket) => {
+      const label = bucket.matchday === null ? "Unknown matchday" : `Matchday ${bucket.matchday}`;
+      const outcomes = `Home wins ${bucket.homeWins}, Draws ${bucket.draws}, Away wins ${bucket.awayWins}`;
+      return `${label}: ${outcomes}${bucket.unknownResults ? `, Unknown results ${bucket.unknownResults}` : ""}.`;
+    }).join(" ")
+    : "No completed match results are available.";
   return {
-    goalRows,
+    teamGoalsChart,
+    goalsAccessibleDescription,
+    resultsAccessibleDescription,
     goalsChart: {
-      labels: orderedGoals.map((bucket) => `Matchday ${bucket.matchday}`),
-      datasets: [{
-        label: "Goals",
-        data: orderedGoals.map((bucket) => bucket.goals),
-        borderColor: "#176b70",
-        backgroundColor: "#176b70",
-        pointRadius: 5,
-        pointStyle: orderedGoals.map((bucket) => bucket.missingScoreMatches ? "triangle" : "circle"),
-      }],
+      labels: scoredGoals.map((bucket) => (
+        bucket.matchday === null ? "Unknown matchday" : `Matchday ${bucket.matchday}`
+      )),
+      datasets: [
+        {
+          label: "Home goals",
+          data: scoredGoals.map((bucket) => bucket.homeGoals),
+          borderColor: "#2563a6",
+          backgroundColor: "#2563a6",
+        },
+        {
+          label: "Away goals",
+          data: scoredGoals.map((bucket) => bucket.awayGoals),
+          borderColor: "#28704a",
+          backgroundColor: "#28704a",
+        },
+      ],
     },
     resultsChart: {
       labels: buckets.map((bucket) => bucket.matchday === null ? "Unknown matchday" : `Matchday ${bucket.matchday}`),
@@ -97,12 +143,6 @@ export function createOverviewViewModel(data) {
       })),
     },
     resultsSummary: `${data.homeWins} home wins, ${data.draws} draws, ${data.awayWins} away wins${unknown ? `, ${unknown} unknown results` : ""}.`,
-    tableRows: [
-      ["Completed matches", formatMetric(data.completedMatches)],
-      ["Upcoming fixtures", formatMetric(data.upcomingFixtures)],
-      ["Goals in completed matches", formatMetric(data.goals)],
-      ["Average goals per completed match", formatMetric(data.averageGoalsPerMatch, { decimals: 2 })],
-      ["Recorded attendance", formatMetric(data.attendance)],
-    ],
+    incompleteGoalMatches,
   };
 }

@@ -42,7 +42,7 @@ test("cleans up charts immediately when leaving an overview with pending initial
     const pendingResults = page.waitForRequest((request) => request.url().includes("/results"));
     await page.getByRole("button", { name: "Overview", exact: true }).click();
     await pendingResults;
-    await page.locator("#overview-results-table table").waitFor();
+    await page.locator(".view-overview canvas[data-chart-type=line][aria-description]").waitFor();
     await page.evaluate(() => {
       const canvas = document.querySelector(".view-overview .chart-wrap canvas");
       window.removedChartListeners = 0;

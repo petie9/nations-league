@@ -84,11 +84,18 @@ the API runs on a separate host.
 - Matchday positions are reconstructed from completed results using points,
   goal difference, goals scored, and team name. They are labeled as
   reconstructions rather than official historical snapshots.
-- Overview combines matchday goal and outcome trends and tournament totals
-  with home/away result doughnuts. Goal subtotals mark incomplete scores;
-  unknown matchdays are listed separately. Exact values are available in
-  accessible details. Tournament and team-result filters are independent.
-  Player comparison retains original values in an accessible table.
+- Overview shows a country-level Voronoi goal distribution alongside the
+  existing matchday goal and completed-result charts. Goals by team shows
+  overall totals for all completed matches with known scores; the shared
+  tournament filters remain for the other Overview charts. The treemap sizes
+  countries by goals and exposes country totals through chart labels and its
+  accessible description. Select a country in Venues to see a streamgraph for
+  that country's group; it includes only that group's teams, with exact
+  matchday values available from each keyboard-focusable layer. Unknown
+  matchday goals are disclosed but not plotted. The Tournament totals panel
+  is not shown. Incomplete scores are disclosed rather than counted.
+  Tournament and team-result filters are independent. Player comparison
+  retains original values in an accessible table.
 - Team travel uses all completed matches, independent of filters. It sums
   great-circle distances between consecutive venues using approximate
   host-city coordinates, not actual routes or stadium locations. Missing
@@ -96,15 +103,16 @@ the API runs on a separate host.
   clearly labeled partial total; they are never bridged or counted as zero.
   Select a country in Venues to show its journey locations, selectable legs,
   and total on the map; Journey Details provides the ordered From-To table
-  with dates and exact leg values.
+  with dates and exact leg values, without internal match ID labels.
 - Match-level goal-scoring-method categories are not available in the match
   archive. Player summary goal categories are available separately.
 - The Venues view lets users browse participating countries or type part of a
   country name. Suggestions and the selected value show the country name only
   (no code or flag). Selecting a country highlights venues where that team
-  played a completed match and shows its group's reconstructed
-  matchday-position line chart. The chart retains every team in the group and
-  has no accompanying data table; there is no separate Standings view.
+  played a completed match, shows its group's reconstructed matchday-position
+  line chart, and displays goals by matchday for every team in that group.
+  Both charts retain all teams in the group and have no accompanying data
+  tables; there is no separate Standings view.
 - The ordinary geographic map marks venues with selectable points. Each point
   has one ring segment per completed match with both scores: green for a home
   win, gray for a draw, and red for a home loss. Its center shows the distinct

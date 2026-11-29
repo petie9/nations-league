@@ -608,6 +608,11 @@ select:focus-visible {
   height: 15rem;
 }
 
+.goals-note {
+  color: #525c65;
+  line-height: 1.5;
+}
+
 .player-comparison-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -658,6 +663,120 @@ select:focus-visible {
   color: #626a71;
   background: #f7f8f9;
   line-height: 1.5;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.team-goals-chart {
+  width: 100%;
+  min-width: 0;
+}
+
+.team-goals-chart svg {
+  display: block;
+  width: 100%;
+  height: clamp(15rem, 38vw, 24rem);
+}
+
+.team-goals-streamgraph {
+  width: 100%;
+  min-width: 0;
+}
+
+.venue-group-goals-panel {
+  min-width: 0;
+}
+
+.team-goals-streamgraph svg {
+  display: block;
+  width: 100%;
+  height: clamp(16rem, 42vw, 25rem);
+}
+
+.team-goal-trend-notice {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border-left: 4px solid #aeb4b9;
+  color: #626a71;
+  background: #f7f8f9;
+  line-height: 1.5;
+}
+
+.team-goals-streamgraph-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-goals-streamgraph-legend li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.team-goals-streamgraph-swatch {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: 0 0 0.9rem;
+  border: 1px solid rgb(0 0 0 / 20%);
+  border-radius: 0.15rem;
+}
+
+.streamgraph-axis {
+  stroke: #66717a;
+  stroke-width: 1;
+}
+
+.streamgraph-tick,
+.streamgraph-axis-label {
+  fill: #41474d;
+  font-size: 12px;
+}
+
+.streamgraph-axis-label {
+  font-weight: 650;
+}
+
+.team-goals-stream-layer:focus-visible {
+  stroke: #111;
+  stroke-width: 3;
+}
+
+.team-goal-cell {
+  vector-effect: non-scaling-stroke;
+}
+
+.team-goal-cell-label {
+  fill: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  paint-order: stroke;
+  pointer-events: none;
+  stroke: rgb(0 0 0 / 45%);
+  stroke-linejoin: round;
+  stroke-width: 2px;
+}
+
+.team-goals-empty {
+  margin: 0;
+  padding: 2rem 1rem;
+  color: #626a71;
+  text-align: center;
 }
 
 .chart-table,

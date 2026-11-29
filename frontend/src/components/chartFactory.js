@@ -2,9 +2,79 @@ import Chart from "chart.js/auto";
 
 const chartInstances = new WeakMap();
 
+export const segmentValueLabelsPlugin = {
+  id: "segmentValueLabels",
+  afterDatasetsDraw(chart) {
+    const { ctx, chartArea } = chart;
+    if (!chartArea) return;
+
+    ctx.save();
+    ctx.font = "bold 12px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    chart.data.datasets.forEach((dataset, datasetIndex) => {
+      if (!chart.isDatasetVisible(datasetIndex)) return;
+      const meta = chart.getDatasetMeta(datasetIndex);
+      meta.data.forEach((element, dataIndex) => {
+        const value = dataset.data[dataIndex];
+        if (!Number.isFinite(value)) return;
+
+        const isZero = value === 0;
+        const top = Math.min(element.y, element.base);
+        const bottom = Math.max(element.y, element.base);
+        ctx.fillStyle = isZero ? "#20252b" : "#fff";
+        ctx.fillText(
+          String(value),
+          element.x,
+          isZero ? chartArea.bottom - 8 : (top + bottom) / 2,
+        );
+      });
+    });
+    ctx.restore();
+  },
+};
+
 export function destroyChart(canvas) {
   chartInstances.get(canvas)?.destroy();
   chartInstances.delete(canvas);
+  canvas.removeAttribute("data-chart-type");
+  canvas.removeAttribute("aria-label");
+  canvas.removeAttribute("aria-describedby");
+  canvas.removeAttribute("aria-description");
+}
+
+export function createChartScales(type, options = {}) {
+  if (type === "radar") {
+    return {
+      r: {
+        beginAtZero: true,
+        min: 0,
+        max: 100,
+        ticks: { stepSize: 25 },
+        pointLabels: { font: { size: 12 } },
+      },
+    };
+  }
+  if (type === "doughnut") return {};
+
+  const y = {
+    beginAtZero: options.yAxisBeginAtZero ?? true,
+    reverse: options.yAxisReverse ?? false,
+    title: { display: Boolean(options.yAxisTitle), text: options.yAxisTitle || "" },
+  };
+  const x = options.xAxisTitle
+    ? { title: { display: true, text: options.xAxisTitle } }
+    : null;
+  const scales = {};
+  if (options.stacked) {
+    y.stacked = true;
+    if (x) x.stacked = true;
+    else scales.x = { stacked: true };
+  }
+  if (options.yAxisMin !== undefined) y.min = options.yAxisMin;
+  if (options.yAxisMax !== undefined) y.max = options.yAxisMax;
+  if (options.yAxisStepSize !== undefined) y.ticks = { stepSize: options.yAxisStepSize };
+  return { ...scales, ...(x ? { x } : {}), y };
 }
 
 export function renderChart(canvas, tableContainer, chartData, options = {}) {
@@ -25,31 +95,7 @@ export function renderChart(canvas, tableContainer, chartData, options = {}) {
 
   const type = options.type || "bar";
   canvas.dataset.chartType = type;
-  let scales = {};
-  if (type === "radar") {
-    scales = {
-      r: {
-        beginAtZero: true,
-        min: 0,
-        max: 100,
-        ticks: { stepSize: 25 },
-        pointLabels: { font: { size: 12 } },
-      },
-    };
-  } else if (type !== "doughnut") {
-    const y = {
-      beginAtZero: options.yAxisBeginAtZero ?? true,
-      reverse: options.yAxisReverse ?? false,
-      title: { display: Boolean(options.yAxisTitle), text: options.yAxisTitle || "" },
-    };
-    const x = options.xAxisTitle
-      ? { title: { display: true, text: options.xAxisTitle } }
-      : null;
-    if (options.yAxisMin !== undefined) y.min = options.yAxisMin;
-    if (options.yAxisMax !== undefined) y.max = options.yAxisMax;
-    if (options.yAxisStepSize !== undefined) y.ticks = { stepSize: options.yAxisStepSize };
-    scales = { ...(x ? { x } : {}), y };
-  }
+  const scales = createChartScales(type, options);
 
   const chart = new Chart(canvas, {
     type,
@@ -57,6 +103,7 @@ export function renderChart(canvas, tableContainer, chartData, options = {}) {
       labels: chartData.labels,
       datasets: chartData.datasets,
     },
+    plugins: options.showSegmentValues ? [segmentValueLabelsPlugin] : [],
     options: {
       responsive: true,
       maintainAspectRatio: false,

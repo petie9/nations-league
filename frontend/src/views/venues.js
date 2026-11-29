@@ -1,11 +1,13 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { getStandingsRankings } from "../api/overview.js";
+import { getOverview, getStandingsRankings } from "../api/overview.js";
 import { getAppConfig, getVenueMatches, getVenues } from "../api/venues.js";
 import { getTeamTravel } from "../api/teams.js";
 import { createCountryPicker } from "../components/countryPicker.js";
 import { createStandingsHistoryChart } from "../components/standingsHistoryChart.js";
+import { renderTeamGoalsStreamgraph } from "../components/teamGoalsStreamgraph.js";
 import { renderTeamTravel } from "../components/teamTravel.js";
+import { createTeamGoalTrend } from "../utils/teamGoalTrends.js";
 import { createTravelModel } from "../utils/teamTravel.js";
 import {
   createVenueMarkerViewModel,
@@ -117,7 +119,19 @@ export async function renderVenuesView(container, { signal } = {}) {
   listColumn.append(venueList, detail);
   layout.append(mapColumn, listColumn);
   const chartHost = node("div", "standings-history-host");
-  section.append(layout, chartHost);
+  const groupGoalsPanel = node("section", "panel venue-group-goals-panel");
+  const groupGoalsHeading = node("h2", "", "Goals across matchdays");
+  groupGoalsHeading.id = "venue-group-goals-heading";
+  const groupGoalsStatus = node("p", "view-status", "Select a country to view its group's goal trend.");
+  groupGoalsStatus.id = "venue-group-goals-status";
+  groupGoalsStatus.setAttribute("role", "status");
+  const groupGoalsNotice = node("p", "team-goal-trend-notice");
+  groupGoalsNotice.id = "venue-group-goals-notice";
+  groupGoalsNotice.hidden = true;
+  const groupGoalsChartHost = node("div", "team-goals-streamgraph");
+  groupGoalsChartHost.id = "venue-group-goals-chart";
+  groupGoalsPanel.append(groupGoalsHeading, groupGoalsStatus, groupGoalsNotice, groupGoalsChartHost);
+  section.append(layout, chartHost, groupGoalsPanel);
   container.replaceChildren(section);
 
   let active = true;
@@ -125,13 +139,24 @@ export async function renderVenuesView(container, { signal } = {}) {
   let historyChart = null;
   let venueDetailVersion = 0;
   let travelVersion = 0;
+  let groupGoalsVersion = 0;
+  let cleanupGroupGoals = null;
+  function clearGroupGoalsOutput() {
+    cleanupGroupGoals?.();
+    cleanupGroupGoals = null;
+    groupGoalsChartHost.replaceChildren();
+    groupGoalsNotice.textContent = "";
+    groupGoalsNotice.hidden = true;
+  }
   const preventPageScroll = (event) => event.preventDefault();
   function cleanup() {
     if (!active) return;
     active = false;
     venueDetailVersion++;
     travelVersion++;
+    groupGoalsVersion++;
     signal?.removeEventListener("abort", cleanup);
+    clearGroupGoalsOutput();
     historyChart?.destroy();
     mapHost.removeEventListener("wheel", preventPageScroll, true);
     map?.stop();
@@ -183,6 +208,55 @@ export async function renderVenuesView(container, { signal } = {}) {
 
   historyChart = createStandingsHistoryChart(chartHost);
   historyChart.clear();
+  async function loadGroupGoals(team) {
+    const version = ++groupGoalsVersion;
+    clearGroupGoalsOutput();
+    groupGoalsStatus.classList.remove("status-error");
+    if (!team) {
+      groupGoalsHeading.textContent = "Goals across matchdays";
+      groupGoalsStatus.textContent = "Select a country to view its group's goal trend.";
+      return;
+    }
+
+    const group = rankings.groups.find((item) => (
+      item.leagueName === team.leagueName && item.groupName === team.groupName
+    ));
+    if (!group) {
+      groupGoalsHeading.textContent = "Goals across matchdays";
+      groupGoalsStatus.textContent = `No competition group is available for ${team.teamName}.`;
+      return;
+    }
+
+    groupGoalsHeading.textContent = `${group.groupName} — ${group.leagueName}: goals across matchdays`;
+    groupGoalsStatus.textContent = `Loading ${group.groupName} (${group.leagueName}) goal trend…`;
+    try {
+      const response = await getOverview({ league: group.leagueName, group: group.groupName });
+      if (!active || version !== groupGoalsVersion) return;
+      const rows = response?.data?.teamGoalsByMatchday;
+      if (!Array.isArray(rows)) {
+        throw new Error("Group goal data is unavailable.");
+      }
+
+      const trend = createTeamGoalTrend(group, rows);
+      cleanupGroupGoals = renderTeamGoalsStreamgraph(groupGoalsChartHost, trend);
+      if (trend.unknownMatchdayGoals) {
+        groupGoalsNotice.textContent = `${trend.unknownMatchdayGoals} goal${trend.unknownMatchdayGoals === 1 ? "" : "s"} from matches with an unknown matchday excluded from this chart.`;
+        groupGoalsNotice.hidden = false;
+      }
+      if (!trend.hasNumberedMatchdays) {
+        groupGoalsStatus.textContent = `No numbered goal data is available for ${group.groupName} (${group.leagueName}).`;
+      } else if (!trend.hasScoredGoals) {
+        groupGoalsStatus.textContent = `No goals were scored on the numbered matchdays for ${group.groupName} (${group.leagueName}).`;
+      } else {
+        groupGoalsStatus.textContent = `Showing ${trend.teams.length} teams in ${group.groupName} (${group.leagueName}) across ${trend.matchdays.length} matchdays.`;
+      }
+    } catch (error) {
+      if (!active || version !== groupGoalsVersion) return;
+      clearGroupGoalsOutput();
+      groupGoalsStatus.textContent = error.message;
+      groupGoalsStatus.classList.add("status-error");
+    }
+  }
   function updateTeamHighlights() {
     for (const button of section.querySelectorAll(".venue-select, .venue-map-marker")) {
       const venue = selectVenue(venues, button.dataset.venueId);
@@ -248,6 +322,7 @@ export async function renderVenuesView(container, { signal } = {}) {
       historyChart.clear();
     }
     loadTravel(team);
+    loadGroupGoals(team);
   }).setRankings(rankings);
 
   if (!venues.some((venue) => createVenueViewModel(venue).canShowMarker)) {
