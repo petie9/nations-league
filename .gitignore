@@ -13,3 +13,6 @@ data/*.sqlite-wal
 Thumbs.db
 .vscode/
 .idea/
+/graphify-out/
+/specs/
+/.specify/
