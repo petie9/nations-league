@@ -9,6 +9,7 @@ import { renderTeamGoalsStreamgraph } from "../components/teamGoalsStreamgraph.j
 import { renderTeamTravel } from "../components/teamTravel.js";
 import { createTeamGoalTrend } from "../utils/teamGoalTrends.js";
 import { createTravelModel } from "../utils/teamTravel.js";
+import { renderTeamComparisonView } from "./team-comparison.js";
 import {
   createVenueMarkerViewModel,
   createVenueViewModel,
@@ -55,7 +56,7 @@ function matchItem(match) {
   return item;
 }
 
-function venuePopup(venues, select) {
+function venuePopup(venues) {
   const popup = node("div", "map-popup");
   for (const venue of venues) {
     const viewModel = createVenueMarkerViewModel(venue);
@@ -68,10 +69,7 @@ function venuePopup(venues, select) {
       node("span", "", `Groups: ${viewModel.groupCodes.length ? viewModel.groupCodes.join(", ") : "unavailable"}`),
       node("span", "", viewModel.outcomeSummary),
     );
-    const button = node("button", "map-popup-select", "View matches");
-    button.type = "button";
-    button.addEventListener("click", () => select(venue.venueId));
-    row.append(details, button);
+    row.append(details);
     popup.append(row);
   }
   return popup;
@@ -119,6 +117,7 @@ export async function renderVenuesView(container, { signal } = {}) {
   listColumn.append(venueList, detail);
   layout.append(mapColumn, listColumn);
   const chartHost = node("div", "standings-history-host");
+  const teamResultsHost = node("div", "venue-team-results");
   const groupGoalsPanel = node("section", "panel venue-group-goals-panel");
   const groupGoalsHeading = node("h2", "", "Goals across matchdays");
   groupGoalsHeading.id = "venue-group-goals-heading";
@@ -131,7 +130,7 @@ export async function renderVenuesView(container, { signal } = {}) {
   const groupGoalsChartHost = node("div", "team-goals-streamgraph");
   groupGoalsChartHost.id = "venue-group-goals-chart";
   groupGoalsPanel.append(groupGoalsHeading, groupGoalsStatus, groupGoalsNotice, groupGoalsChartHost);
-  section.append(layout, chartHost, groupGoalsPanel);
+  section.append(layout, chartHost, groupGoalsPanel, teamResultsHost);
   container.replaceChildren(section);
 
   let active = true;
@@ -141,6 +140,7 @@ export async function renderVenuesView(container, { signal } = {}) {
   let travelVersion = 0;
   let groupGoalsVersion = 0;
   let cleanupGroupGoals = null;
+  let teamResults = null;
   function clearGroupGoalsOutput() {
     cleanupGroupGoals?.();
     cleanupGroupGoals = null;
@@ -157,6 +157,7 @@ export async function renderVenuesView(container, { signal } = {}) {
     groupGoalsVersion++;
     signal?.removeEventListener("abort", cleanup);
     clearGroupGoalsOutput();
+    teamResults?.cleanup();
     historyChart?.destroy();
     mapHost.removeEventListener("wheel", preventPageScroll, true);
     map?.stop();
@@ -185,6 +186,7 @@ export async function renderVenuesView(container, { signal } = {}) {
     addMapMessage(error.message, true);
   }
   if (!active) return cleanup;
+  teamResults = renderTeamComparisonView(teamResultsHost);
 
   map = L.map(mapHost, { scrollWheelZoom: true }).setView([49.5, 15], 4);
   mapHost.addEventListener("wheel", preventPageScroll, { capture: true, passive: false });
@@ -315,6 +317,7 @@ export async function renderVenuesView(container, { signal } = {}) {
 
   createCountryPicker(pickerHost, (team) => {
     selectedTeamId = team?.teamId ?? null;
+    teamResults.setTeam(team);
     updateTeamHighlights();
     if (team) {
       historyChart.show(team);
@@ -414,7 +417,7 @@ export async function renderVenuesView(container, { signal } = {}) {
         iconAnchor: null,
       }),
     }).addTo(map);
-    marker.bindPopup(venuePopup(location.venues, select));
+    marker.bindPopup(venuePopup(location.venues));
     for (const venue of location.venues) markers.set(venue.venueId, marker);
   }
 

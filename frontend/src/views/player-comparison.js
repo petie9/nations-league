@@ -10,6 +10,16 @@ function node(tag, className, text) {
   return element;
 }
 
+function highlightGreater(row, greater) {
+  if (!greater) return;
+  const cell = row.querySelectorAll("td")[greater === "playerA" ? 0 : 1];
+  cell.classList.add("player-value-greater");
+  cell.setAttribute("aria-label", `${cell.textContent}, greater value`);
+  const marker = node("span", "greater-value-marker");
+  marker.setAttribute("aria-hidden", "true");
+  cell.append(marker);
+}
+
 function rawValuesTable(model, playerAName, playerBName) {
   const table = document.createElement("table");
   const caption = node(
@@ -33,6 +43,7 @@ function rawValuesTable(model, playerAName, playerBName) {
     const label = node("th", "", rowData.label);
     label.scope = "row";
     row.append(label, node("td", "", rowData.playerA), node("td", "", rowData.playerB));
+    highlightGreater(row, rowData.greater);
     body.append(row);
   }
   table.append(body);
@@ -101,6 +112,9 @@ export async function renderPlayerComparisonView(container) {
       renderChart(canvas, chartTable, model.chart, {
         type: "radar",
         title: "Player comparison by percentile (0–100)",
+      });
+      chartTable.querySelectorAll("tbody tr").forEach((row, index) => {
+        highlightGreater(row, model.percentileWinners[index]);
       });
       rawTableHost.replaceChildren(rawValuesTable(
         model,

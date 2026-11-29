@@ -1,8 +1,19 @@
+const rawFormatter = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
+const comparableRawFormatter = new Intl.NumberFormat("en", { maximumFractionDigits: 2, useGrouping: false });
+
+function numericValue(value) {
+  if ((typeof value !== "number" && typeof value !== "string")
+    || (typeof value === "string" && value.trim() === "")) return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
 function formatValue(value) {
-  if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+  const number = numericValue(value);
+  if (number === null) {
     return "Not available";
   }
-  return new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(Number(value));
+  return rawFormatter.format(number);
 }
 
 function ordinal(value) {
@@ -18,8 +29,18 @@ function ordinal(value) {
 }
 
 function comparisonValue(value) {
-  if (value.rawValue === null || value.rawValue === undefined) return "Not available";
+  if (numericValue(value.rawValue) === null) return "Not available";
   return `${formatValue(value.rawValue)} (${ordinal(value.percentile)})`;
+}
+
+function greater(a, b) {
+  if (a === null || b === null || a === b) return null;
+  return a > b ? "playerA" : "playerB";
+}
+
+function comparableRaw(value) {
+  const number = numericValue(value);
+  return number === null ? null : Number(comparableRawFormatter.format(number));
 }
 
 export function createPlayerComparisonModel(comparison) {
@@ -44,15 +65,20 @@ export function createPlayerComparisonModel(comparison) {
         },
       ],
     },
+    percentileWinners: metrics.map((metric) => greater(
+      formatPercentile(metric.playerA.percentile),
+      formatPercentile(metric.playerB.percentile),
+    )),
     rawRows: metrics.map((metric) => ({
       label: metric.label,
       playerA: comparisonValue(metric.playerA),
       playerB: comparisonValue(metric.playerB),
+      greater: greater(comparableRaw(metric.playerA.rawValue), comparableRaw(metric.playerB.rawValue)),
     })),
   };
 }
 
 function formatPercentile(value) {
-  if (value === null || value === undefined) return null;
-  return Math.round(Number(value) * 10) / 10;
+  const number = numericValue(value);
+  return number === null ? null : Math.round(number * 10) / 10;
 }

@@ -502,7 +502,7 @@ select:focus-visible {
 
 .map-popup-venue {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 0.55rem;
   padding: 0.35rem 0;
@@ -525,12 +525,6 @@ select:focus-visible {
 
 .map-popup-details span {
   color: #626a71;
-  font-size: 0.8rem;
-}
-
-.map-popup-select {
-  min-height: 2.2rem;
-  padding: 0.4rem 0.6rem;
   font-size: 0.8rem;
 }
 
@@ -605,7 +599,28 @@ select:focus-visible {
 }
 
 .team-doughnut-wrap {
-  height: 15rem;
+  height: 22rem;
+}
+
+.team-result-overlay {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.team-result-overlay .team-result-counts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #292d32;
+  font-size: clamp(0.625rem, 3vw, 0.75rem);
+  line-height: 1.45;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .goals-note {
@@ -785,6 +800,16 @@ select:focus-visible {
   overflow-x: auto;
 }
 
+.view-player-comparison td.player-value-greater {
+  background: #dcefdc;
+  color: #233a23;
+}
+
+.greater-value-marker::after {
+  content: " \25b2";
+  color: #275b2a;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -889,5 +914,166 @@ tbody tr:hover {
 @media (prefers-reduced-motion: reduce) {
   .app-sidebar {
     transition: none;
+  }
+}
+.attempts-goals-layout {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+@media (min-width: 1200px) {
+  .attempts-goals-layout {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+
+.team-conversion-host,
+.team-conversion-chart,
+.attempts-goals-host {
+  min-width: 0;
+}
+
+.attempts-goals-host {
+  position: relative;
+}
+
+.team-conversion-chart h3 {
+  margin: 0 0 0.75rem;
+}
+
+.team-conversion-scroll {
+  max-height: 24rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.team-conversion-scroll:focus-visible {
+  outline: 3px solid #2563a6;
+  outline-offset: -3px;
+}
+
+.team-conversion-list,
+.team-conversion-unavailable {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-conversion-row {
+  margin-bottom: 0.65rem;
+}
+
+.team-conversion-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.team-conversion-track {
+  height: 0.55rem;
+  margin-top: 0.2rem;
+  background: #e8efee;
+  border-radius: 0.3rem;
+}
+
+.team-conversion-bar {
+  height: 100%;
+  background: #176b70;
+  border-radius: inherit;
+}
+
+.team-conversion-unavailable-heading {
+  margin: 1rem 0 0.3rem;
+  font-weight: 600;
+}
+
+.attempts-goals-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 430px;
+  font-size: 20px;
+}
+
+.scatter-axis {
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.scatter-axis-label {
+  font-weight: 700;
+}
+
+.attempts-goals-point {
+  fill: #176b70;
+  stroke: white;
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.attempts-goals-point.is-shared {
+  fill: #14532d;
+}
+
+.attempts-goals-target {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.attempts-goals-target:focus {
+  outline: none;
+}
+
+.attempts-goals-focus-ring {
+  fill: none;
+  stroke: #162f51;
+  stroke-width: 2;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.attempts-goals-focus-ring.is-visible {
+  visibility: visible;
+}
+
+.attempts-goals-details {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(18rem, 100%);
+  max-height: min(12rem, 75%);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #cbd5d3;
+  border-radius: 0.4rem;
+  background: white;
+  box-shadow: 0 2px 8px rgb(20 40 59 / 18%);
+  font-size: 0.875rem;
+}
+
+.attempts-goals-details[hidden] {
+  display: none;
+}
+
+.attempts-goals-details ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.attempts-goals-details:focus-visible {
+  outline: 3px solid #2563a6;
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .attempts-goals-svg {
+    font-size: 30px;
+  }
+  .attempts-goals-point {
+    r: 8px;
   }
 }

@@ -96,6 +96,26 @@ export function renderChart(canvas, tableContainer, chartData, options = {}) {
   const type = options.type || "bar";
   canvas.dataset.chartType = type;
   const scales = createChartScales(type, options);
+  const plugins = options.showSegmentValues ? [segmentValueLabelsPlugin] : [];
+  if (type === "doughnut" && options.centerOverlay) {
+    const overlay = options.centerOverlay;
+    const positionOverlay = (chart) => {
+      const arc = chart.getDatasetMeta(0).data[0];
+      if (!arc) return;
+      const { x, y, innerRadius } = arc.getProps(["x", "y", "innerRadius"], true);
+      if (!Number.isFinite(innerRadius) || innerRadius <= 0) return;
+      const size = innerRadius * Math.SQRT2 * 0.96;
+      overlay.style.left = `${canvas.offsetLeft + x}px`;
+      overlay.style.top = `${canvas.offsetTop + y}px`;
+      overlay.style.width = `${size}px`;
+      overlay.style.height = `${size}px`;
+      overlay.style.visibility = "visible";
+      overlay.dataset.centerX = String(x);
+      overlay.dataset.centerY = String(y);
+      overlay.dataset.innerRadius = String(innerRadius);
+    };
+    plugins.push({ id: "centerOverlay", afterUpdate: positionOverlay, afterDatasetsDraw: positionOverlay });
+  }
 
   const chart = new Chart(canvas, {
     type,
@@ -103,10 +123,11 @@ export function renderChart(canvas, tableContainer, chartData, options = {}) {
       labels: chartData.labels,
       datasets: chartData.datasets,
     },
-    plugins: options.showSegmentValues ? [segmentValueLabelsPlugin] : [],
+    plugins,
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      ...(options.centerOverlay && type === "doughnut" ? { cutout: "82%" } : {}),
       plugins: {
         title: { display: true, text: options.title || "" },
         legend: { display: type === "doughnut" || chartData.datasets.length > 1 },

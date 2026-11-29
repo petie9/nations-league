@@ -4,6 +4,10 @@ export function getOverview(filters = {}) {
   return requestJson(`/api/v1/overview${queryString(filters)}`);
 }
 
+export function getTeamAttemptsGoals() {
+  return requestJson("/api/v1/overview/team-attempts-goals");
+}
+
 export function getStandings(filters = {}) {
   return requestJson(`/api/v1/standings${queryString(filters)}`);
 }

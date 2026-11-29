@@ -13,7 +13,7 @@ function getDatesBetween(startDate, endDate) {
   return dates;
 }
 
-test("renders combined daily goals with pointer, keyboard, filters, and responsive layout", async (t) => {
+test("renders combined daily goals with pointer, keyboard, and responsive layout", async (t) => {
   const { page, database } = await openDashboard(t);
   const cells = page.locator(".goals-calendar-day");
   await cells.first().waitFor();
@@ -54,26 +54,7 @@ test("renders combined daily goals with pointer, keyboard, filters, and responsi
   const hoveredDate = await secondCell.getAttribute("data-date");
   assert.match(await page.locator(".goals-calendar-detail").innerText(), new RegExp(hoveredDate));
 
-  const form = page.getByRole("form", { name: "Filter tournament data" });
-  const updateStart = Date.now();
-  await form.getByLabel("From date").fill("2026-09-25");
-  await form.getByLabel("To date").fill("2026-09-26");
-  await form.getByRole("button", { name: "Apply filters" }).click();
-  await page.waitForFunction(() => (
-    document.querySelector(".goals-calendar-day")?.dataset.date === "2026-09-25"
-  ));
-  assert.ok(Date.now() - updateStart < 2000);
-  assert.deepEqual(await cells.evaluateAll((nodes) => nodes.map((cell) => cell.dataset.date)), [
-    "2026-09-25", "2026-09-26",
-  ]);
-
-  await form.getByLabel("Matchday").fill("99");
-  await form.getByRole("button", { name: "Apply filters" }).click();
-  await page.locator(".goals-calendar-empty").waitFor();
-  assert.equal(await cells.count(), 0);
-
-  await form.getByRole("button", { name: "Clear", exact: true }).click();
-  await cells.first().waitFor();
+  assert.equal(await page.getByRole("form", { name: "Filter tournament data" }).count(), 0);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForFunction(
     () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
@@ -86,8 +67,7 @@ test("renders combined daily goals with pointer, keyboard, filters, and responsi
     status: 503,
     json: { error: { code: "DATA_UNAVAILABLE", message: "Calendar unavailable" } },
   }));
-  await form.getByLabel("Matchday").fill("1");
-  await form.getByRole("button", { name: "Apply filters" }).click();
+  await page.reload();
   await page.getByText("Calendar unavailable", { exact: true }).waitFor();
   assert.equal(await cells.count(), 0);
 });

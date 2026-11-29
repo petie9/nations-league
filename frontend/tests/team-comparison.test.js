@@ -12,6 +12,9 @@ test("provides separate role results and explicitly includes unclassified matche
   assert.deepEqual(model.roles.away.chart.datasets[0].data, [0, 1, 1]);
   assert.equal(model.roles.home.unknown, 1);
   assert.equal(model.roles.home.state, "ready");
+  for (const role of Object.values(model.roles)) {
+    assert.equal(role.wins + role.draws + role.losses + role.unknown, role.matchesPlayed);
+  }
 });
 
 test("distinguishes no matches from matches with no classifiable results", () => {
@@ -23,4 +26,6 @@ test("distinguishes no matches from matches with no classifiable results", () =>
   assert.equal(model.roles.home.state, "empty");
   assert.equal(model.roles.away.state, "unavailable");
   assert.equal(model.roles.away.unknown, 2);
+  assert.equal(model.roles.home.unknown, 0);
+  assert.equal(model.roles.away.wins + model.roles.away.draws + model.roles.away.losses + model.roles.away.unknown, 2);
 });

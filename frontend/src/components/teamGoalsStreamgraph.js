@@ -82,9 +82,13 @@ function renderAxes(svg, matchdays, width, tickPosition) {
 export function renderTeamGoalsStreamgraph(chartHost, chartData) {
   let disposed = false;
   let observer;
+  let renderedWidth = null;
 
   function render() {
     if (disposed) return;
+    const width = Math.max(360, Math.round(chartHost.clientWidth || 640));
+    if (width === renderedWidth) return;
+    renderedWidth = width;
     chartHost.replaceChildren();
     const description = document.createElement("p");
     description.id = "venue-group-goals-description";
@@ -104,7 +108,6 @@ export function renderTeamGoalsStreamgraph(chartHost, chartData) {
       return;
     }
 
-    const width = Math.max(360, Math.round(chartHost.clientWidth || 640));
     const plotWidth = width - MARGINS.left - MARGINS.right;
     const plotHeight = HEIGHT - MARGINS.top - MARGINS.bottom;
     const stackedPoints = points.length === 1 ? [points[0], points[0]] : points;

@@ -1,9 +1,73 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  createTeamAttemptsGoalsModel,
+  createTeamConversionModel,
   createOverviewViewModel,
+  formatShotConversion,
   normalizeOverviewFilters,
 } from "../src/utils/overview.js";
+
+test("ranks displayed conversion rates and scales bars without losing unavailable teams", () => {
+  const teams = [
+    { team: { teamId: 3, teamName: "Zero" }, attempts: 10, goals: 0 },
+    { team: { teamId: 2, teamName: "Beta" }, attempts: 10, goals: 1 },
+    { team: { teamId: 4, teamName: "No attempts" }, attempts: 0, goals: 1 },
+    { team: { teamId: 1, teamName: "Alpha" }, attempts: 20, goals: 5 },
+    { team: { teamId: 5, teamName: "Another" }, attempts: 10, goals: 1 },
+    { team: { teamId: 6, teamName: "Over" }, attempts: 5, goals: 8 },
+  ];
+  const model = createTeamConversionModel(teams);
+  assert.deepEqual(model.rows.map(({ team, conversion, width }) => [team.teamName, conversion, width]), [
+    ["Over", "160.0%", 100], ["Alpha", "25.0%", 15.6],
+    ["Another", "10.0%", 6.3], ["Beta", "10.0%", 6.3], ["Zero", "0.0%", 0],
+  ]);
+  assert.deepEqual(model.unavailable.map((team) => team.teamName), ["No attempts"]);
+  const zeros = createTeamConversionModel([teams[0]]);
+  assert.equal(zeros.rows[0].width, 0);
+  assert.equal(createTeamConversionModel([teams[2]]).rows.length, 0);
+  const extreme = createTeamConversionModel([
+    { team: { teamId: 7, teamName: "Extreme" }, attempts: Number.MIN_VALUE, goals: 1 },
+    teams[1],
+  ]);
+  assert.equal(extreme.rows[0].team.teamName, "Extreme");
+  assert.equal(extreme.rows[0].width, 100);
+  assert.equal(extreme.rows[1].width, 0);
+  const ties = createTeamConversionModel([
+    { team: { teamId: 9, teamName: "Same" }, attempts: 10, goals: 1 },
+    { team: { teamId: 8, teamName: "Same" }, attempts: 10, goals: 1 },
+  ]);
+  assert.deepEqual(ties.rows.map((row) => row.team.teamId), [8, 9]);
+});
+
+test("formats team shot conversion without dividing by zero or capping inconsistent totals", () => {
+  assert.equal(formatShotConversion(5, 20), "25.0%");
+  assert.equal(formatShotConversion(0, 20), "0.0%");
+  assert.equal(formatShotConversion(1, 6), "16.7%");
+  assert.equal(formatShotConversion(8, 5), "160.0%");
+  assert.equal(formatShotConversion(0, 0), "unavailable");
+  assert.equal(formatShotConversion(8, 0), "unavailable");
+  assert.equal(formatShotConversion(Number.MAX_VALUE, Number.MAX_VALUE), "100.0%");
+  assert.match(formatShotConversion(1, Number.MIN_VALUE), /^\d+\.0%$/);
+});
+
+test("groups exact coincident coordinates without dropping points and uses safe domains", () => {
+  const teams = [
+    { team: { teamId: 1, teamName: "Alpha", teamCode: "A" }, attempts: 0, goals: 0 },
+    { team: { teamId: 2, teamName: "Beta", teamCode: "B" }, attempts: 0, goals: 0 },
+    { team: { teamId: 3, teamName: "Gamma", teamCode: "C" }, attempts: 5, goals: 2 },
+  ];
+  const model = createTeamAttemptsGoalsModel({ teams, excludedTeams: 2 });
+  assert.deepEqual(model.points, teams);
+  assert.deepEqual(model.groups.map((group) => group.teams.map((row) => row.team.teamName)), [["Alpha", "Beta"], ["Gamma"]]);
+  assert.equal(model.xMax, 5);
+  assert.equal(model.yMax, 2);
+  assert.equal(model.excludedTeams, 2);
+  const zeros = createTeamAttemptsGoalsModel({ teams: teams.slice(0, 1), excludedTeams: 0 });
+  assert.equal(zeros.xMax, 1);
+  assert.equal(zeros.yMax, 1);
+  assert.deepEqual(createTeamAttemptsGoalsModel({ teams: [], excludedTeams: 4 }).groups, []);
+});
 
 test("normalizes overview filters and omits empty controls", () => {
   assert.deepEqual(
