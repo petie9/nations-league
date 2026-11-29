@@ -1,3 +1,5 @@
+import { formatShotConversion } from "../utils/overview.js";
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 const bounds = { left: 72, right: 680, top: 28, bottom: 300 };
 const targetRadius = 20;
@@ -113,7 +115,7 @@ export function renderTeamAttemptsGoalsScatter(host, model) {
   };
   for (const position of positions) {
     position.description = position.teams.map((point) => (
-      `${point.team.teamName}: ${point.attempts} attempts, ${point.goals} goals`
+      `${point.team.teamName}: ${point.attempts} attempts, ${point.goals} goals, ${formatShotConversion(point.goals, point.attempts)} conversion`
     ));
   }
   for (const position of positions) {

@@ -916,9 +916,77 @@ tbody tr:hover {
     transition: none;
   }
 }
+.attempts-goals-layout {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+@media (min-width: 1200px) {
+  .attempts-goals-layout {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+
+.team-conversion-host,
+.team-conversion-chart,
 .attempts-goals-host {
   min-width: 0;
+}
+
+.attempts-goals-host {
   position: relative;
+}
+
+.team-conversion-chart h3 {
+  margin: 0 0 0.75rem;
+}
+
+.team-conversion-scroll {
+  max-height: 24rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.team-conversion-scroll:focus-visible {
+  outline: 3px solid #2563a6;
+  outline-offset: -3px;
+}
+
+.team-conversion-list,
+.team-conversion-unavailable {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-conversion-row {
+  margin-bottom: 0.65rem;
+}
+
+.team-conversion-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.team-conversion-track {
+  height: 0.55rem;
+  margin-top: 0.2rem;
+  background: #e8efee;
+  border-radius: 0.3rem;
+}
+
+.team-conversion-bar {
+  height: 100%;
+  background: #176b70;
+  border-radius: inherit;
+}
+
+.team-conversion-unavailable-heading {
+  margin: 1rem 0 0.3rem;
+  font-weight: 600;
 }
 
 .attempts-goals-svg {
@@ -926,7 +994,7 @@ tbody tr:hover {
   width: 100%;
   height: auto;
   max-height: 430px;
-  font-size: 15px;
+  font-size: 20px;
 }
 
 .scatter-axis {

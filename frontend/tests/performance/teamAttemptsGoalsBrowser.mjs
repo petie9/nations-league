@@ -193,7 +193,7 @@ test("exposes three extremely close distinct positions without a chooser", async
       const focused = current.locator(`.attempts-goals-target[data-team-ids="${index + 1}"]`);
       await focused.evaluate((element) => element.blur());
       await focused.focus();
-      assert.deepEqual(await details.locator("li").allTextContents(), [`${team.team.teamName}: ${team.attempts} attempts, 10 goals`]);
+      assert.deepEqual(await details.locator("li").allTextContents(), [`${team.team.teamName}: ${team.attempts} attempts, 10 goals, ${(10 / team.attempts * 100).toFixed(1)}% conversion`]);
       const marker = current.locator(`.attempts-goals-point[data-team-ids="${index + 1}"]`);
       const ring = current.locator(".attempts-goals-focus-ring");
       assert.equal(await ring.isVisible(), true);
@@ -255,13 +255,13 @@ test("places the plot last and distinguishes shared positions without numeric la
     { team: { teamId: 6, teamName: "Nearby", teamCode: "NBY" }, attempts: 19.99, goals: 10 },
   ];
   const expectedShared = [
-    "Alpha: 0 attempts, 0 goals",
-    "Beta: 1e-20 attempts, 0 goals",
-    "Epsilon: 2e-20 attempts, 0 goals",
+    "Alpha: 0 attempts, 0 goals, unavailable conversion",
+    "Beta: 1e-20 attempts, 0 goals, 0.0% conversion",
+    "Epsilon: 2e-20 attempts, 0 goals, 0.0% conversion",
   ];
   const nearbyTeams = [
-    [3, "Gamma: 20 attempts, 10 goals"],
-    [6, "Nearby: 19.99 attempts, 10 goals"],
+    [3, "Gamma: 20 attempts, 10 goals, 50.0% conversion"],
+    [6, "Nearby: 19.99 attempts, 10 goals, 50.0% conversion"],
   ];
   async function assertDetails(targetPage, expected) {
     assert.deepEqual(await targetPage.locator(".attempts-goals-details li").allTextContents(), expected);
@@ -347,6 +347,161 @@ test("places the plot last and distinguishes shared positions without numeric la
     const point = await pointLocation(mobile, id);
     await mobile.touchscreen.tap(point.x, point.y);
     await assertDetails(mobile, nearbyTeams.map(([, text]) => text));
+  }
+});
+
+test("shows conversion and its formula through mouse, keyboard and touch", async (t) => {
+  const { page } = await openDashboard(t);
+  const teams = [
+    { team: { teamId: 1, teamName: "Zero", teamCode: "ZER" }, attempts: 0, goals: 0 },
+    { team: { teamId: 2, teamName: "Also zero", teamCode: "AZ" }, attempts: 0, goals: 0 },
+    { team: { teamId: 3, teamName: "Quarter", teamCode: "QUA" }, attempts: 20, goals: 5 },
+    { team: { teamId: 4, teamName: "Over", teamCode: "OVR" }, attempts: 5, goals: 8 },
+  ];
+  const context = await page.context().browser().newContext({
+    viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+  });
+  t.after(() => context.close());
+  const mobile = await context.newPage();
+  for (const current of [page, mobile]) {
+    await current.route("https://**", (route) => route.abort());
+    await current.route("**/api/v1/overview/team-attempts-goals", (route) => route.fulfill({
+      json: { data: { ...snapshot, teams } },
+    }));
+    await current.goto(page.url());
+    const panel = current.locator(".attempts-goals-panel");
+    const details = panel.locator(".attempts-goals-details");
+    await panel.locator(".attempts-goals-point").first().waitFor();
+    assert.match(await panel.innerText(), /conversion.*goals.*total attempts.*percentage/i);
+    for (const [id, expected] of [
+      [1, ["Zero: 0 attempts, 0 goals, unavailable conversion", "Also zero: 0 attempts, 0 goals, unavailable conversion"]],
+      [3, ["Quarter: 20 attempts, 5 goals, 25.0% conversion"]],
+      [4, ["Over: 5 attempts, 8 goals, 160.0% conversion"]],
+    ]) {
+      const ids = id === 1 ? "1,2" : String(id);
+      const target = panel.locator(`.attempts-goals-target[data-team-ids="${ids}"]`);
+      const label = await target.getAttribute("aria-label");
+      for (const text of expected) assert.ok(label.includes(text));
+      const point = await pointLocation(current, id);
+      if (current === mobile) await current.touchscreen.tap(point.x, point.y);
+      else await current.mouse.move(point.x, point.y);
+      for (const text of expected) assert.ok((await details.innerText()).includes(text));
+      await target.focus();
+      for (const text of expected) assert.ok((await details.innerText()).includes(text));
+      await current.keyboard.press("Escape");
+      assert.equal(await details.isVisible(), false);
+    }
+    assert.equal(await current.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  }
+});
+
+test("compares all conversion rates in a responsive accessible bar chart", async (t) => {
+  const { page } = await openDashboard(t);
+  const teams = [
+    { team: { teamId: 1, teamName: "Quarter", teamCode: "QUA" }, attempts: 20, goals: 5 },
+    { team: { teamId: 2, teamName: "Tenth", teamCode: "TEN" }, attempts: 10, goals: 1 },
+    { team: { teamId: 3, teamName: "No goals", teamCode: "NOG" }, attempts: 10, goals: 0 },
+    { team: { teamId: 4, teamName: "No attempts", teamCode: "NOA" }, attempts: 0, goals: 0 },
+    { team: { teamId: 5, teamName: "Over", teamCode: "OVR" }, attempts: 5, goals: 8 },
+    ...Array.from({ length: 20 }, (_, index) => ({
+      team: { teamId: index + 10, teamName: `Team ${String(index).padStart(2, "0")}`, teamCode: `T${index}` },
+      attempts: 10, goals: 1,
+    })),
+  ];
+  const context = await page.context().browser().newContext({
+    viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+  });
+  t.after(() => context.close());
+  const mobile = await context.newPage();
+  for (const current of [page, mobile]) {
+    await current.route("https://**", (route) => route.abort());
+    await current.route("**/api/v1/overview/team-attempts-goals", (route) => route.fulfill({
+      json: { data: { ...snapshot, teams } },
+    }));
+    await current.goto(page.url());
+    const chart = current.locator(".team-conversion-chart");
+    const scroll = chart.locator(".team-conversion-scroll");
+    const rows = chart.locator(".team-conversion-row");
+    await rows.first().waitFor();
+    assert.equal(await rows.count(), teams.length - 1);
+    assert.match(await rows.nth(0).innerText(), /Over.*160\.0%/s);
+    assert.match(await rows.nth(1).innerText(), /Quarter.*25\.0%/s);
+    assert.match(await rows.last().innerText(), /No goals.*0\.0%/s);
+    assert.match(await chart.innerText(), /No attempts.*unavailable/i);
+    const widths = await rows.locator(".team-conversion-bar").evaluateAll((bars) => (
+      [bars[0].style.width, bars[1].style.width, bars.at(-1).style.width]
+    ));
+    assert.deepEqual(widths, ["100%", "15.6%", "0%"]);
+    assert.equal(await scroll.getAttribute("tabindex"), "0");
+    await scroll.focus();
+    await current.keyboard.press("End");
+    assert.ok(await scroll.evaluate((element) => element.scrollTop) > 0);
+    if (current === mobile) {
+      await scroll.evaluate((element) => { element.scrollTop = 0; });
+      await scroll.scrollIntoViewIfNeeded();
+      const box = await scroll.boundingBox();
+      const cdp = await current.context().newCDPSession(current);
+      const x = box.x + box.width / 2;
+      const startY = box.y + box.height * 0.8;
+      const endY = box.y + box.height * 0.2;
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: startY }] });
+      for (let step = 1; step <= 8; step++) {
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove", touchPoints: [{ x, y: startY + (endY - startY) * step / 8 }],
+        });
+      }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      assert.ok(await scroll.evaluate((element) => element.scrollTop) > 0);
+      await cdp.detach();
+    }
+    const chartBox = await chart.boundingBox();
+    const scatterBox = await current.locator(".attempts-goals-host").boundingBox();
+    if (current === mobile) assert.ok(chartBox.y >= scatterBox.y + scatterBox.height);
+    else assert.ok(chartBox.x >= scatterBox.x + scatterBox.width);
+    assert.equal(await current.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  }
+});
+
+test("handles all-unavailable and all-zero conversion charts", async (t) => {
+  const { page } = await openDashboard(t);
+  for (const [teams, expected] of [
+    [[
+      { team: { teamId: 1, teamName: "No attempts", teamCode: "NOA" }, attempts: 0, goals: 2 },
+    ], /No teams have attempts available for conversion.*No attempts: unavailable/s],
+    [[
+      { team: { teamId: 2, teamName: "No goals", teamCode: "NOG" }, attempts: 5, goals: 0 },
+      { team: { teamId: 3, teamName: "Also no goals", teamCode: "ANG" }, attempts: 8, goals: 0 },
+    ], /Also no goals.*0\.0%.*No goals.*0\.0%/s],
+  ]) {
+    await page.route("**/api/v1/overview/team-attempts-goals", (route) => route.fulfill({
+      json: { data: { ...snapshot, teams } },
+    }));
+    await page.reload();
+    const chart = page.locator(".team-conversion-chart");
+    await chart.waitFor();
+    assert.match(await chart.innerText(), expected);
+    for (const width of await chart.locator(".team-conversion-bar").evaluateAll((bars) => bars.map((bar) => bar.style.width))) {
+      assert.equal(width, "0%");
+    }
+    await page.unroute("**/api/v1/overview/team-attempts-goals");
+  }
+});
+
+test("keeps extreme conversion labels readable without page overflow", async (t) => {
+  const { page } = await openDashboard(t);
+  await page.route("**/api/v1/overview/team-attempts-goals", (route) => route.fulfill({
+    json: { data: { ...snapshot, teams: [
+      { team: { teamId: 1, teamName: "Extreme", teamCode: "EXT" }, attempts: Number.MIN_VALUE, goals: 1 },
+    ] } },
+  }));
+  await page.reload();
+  const row = page.locator(".team-conversion-row");
+  await row.waitFor();
+  assert.match(await row.innerText(), /Extreme.*\d+\.0%/s);
+  for (const width of [1200, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.waitForFunction(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+    assert.equal(await row.locator(".team-conversion-bar").evaluate((bar) => bar.style.width), "100%");
   }
 });
 
@@ -518,6 +673,7 @@ test("supports touch and independent loading, failure, and navigation", async (t
     await panel.getByText("Loading team statistics…").waitFor();
     await mobile.locator(".view-overview canvas[data-chart-type=line]").waitFor();
     assert.equal(await panel.locator(".attempts-goals-point").count(), 0);
+    assert.equal(await panel.locator(".team-conversion-row").count(), 0);
     await mobile.getByRole("button", { name: "Open navigation" }).click();
     await mobile.getByRole("button", { name: "Venues", exact: true }).click();
     await mobile.locator(".view-venues").waitFor();
@@ -555,6 +711,7 @@ test("isolates empty and error states from existing overview charts", async (t) 
   await page.getByText("No eligible team statistics are available.", { exact: true }).waitFor();
   assert.match(await page.locator(".attempts-goals-panel").innerText(), /3 teams excluded/);
   assert.equal(await page.locator(".attempts-goals-point").count(), 0);
+  assert.equal(await page.locator(".team-conversion-row").count(), 0);
   await page.unroute("**/api/v1/overview/team-attempts-goals");
   await page.route("**/api/v1/overview/team-attempts-goals", (route) => route.fulfill({
     status: 503, json: { error: { code: "DATA_UNAVAILABLE", message: "Snapshot unavailable" } },
@@ -563,6 +720,7 @@ test("isolates empty and error states from existing overview charts", async (t) 
   await page.getByText("Snapshot unavailable", { exact: true }).waitFor();
   await page.locator(".view-overview canvas[data-chart-type=line]").waitFor();
   assert.equal(await page.locator(".attempts-goals-point").count(), 0);
+  assert.equal(await page.locator(".team-conversion-row").count(), 0);
   await page.unroute("**/api/v1/overview/team-attempts-goals");
   await page.route("**/api/v1/overview/team-attempts-goals", (route) => route.fulfill({ json: { data: snapshot } }));
   await page.route("**/api/v1/overview", (route) => route.fulfill({

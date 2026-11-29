@@ -1,8 +1,9 @@
 import { getOverview, getTeamAttemptsGoals } from "../api/overview.js";
 import { destroyChart, renderChart } from "../components/chartFactory.js";
 import { renderTeamGoalsVoronoi } from "../components/teamGoalsVoronoi.js";
-import { createOverviewViewModel, createTeamAttemptsGoalsModel } from "../utils/overview.js";
+import { createOverviewViewModel, createTeamAttemptsGoalsModel, createTeamConversionModel } from "../utils/overview.js";
 import { renderTeamAttemptsGoalsScatter } from "../components/teamAttemptsGoalsScatter.js";
+import { renderTeamConversionChart } from "../components/teamConversionChart.js";
 
 function createElement(tag, className, text) {
   const element = document.createElement(tag);
@@ -24,11 +25,15 @@ export async function renderOverviewView(container, { signal } = {}) {
   status.setAttribute("role", "status");
   const scatterPanel = createElement("section", "panel attempts-goals-panel");
   scatterPanel.append(createElement("h2", "", "Goals and attempts by team"));
+  scatterPanel.append(createElement("p", "scatter-conversion-explanation", "Conversion is goals divided by total attempts, expressed as a percentage."));
   const scatterScope = createElement("p", "scatter-scope");
   const scatterStatus = createElement("p", "view-status", "Loading team statistics…");
   scatterStatus.setAttribute("role", "status");
   const scatterHost = createElement("div", "attempts-goals-host");
-  scatterPanel.append(scatterScope, scatterStatus, scatterHost);
+  const conversionHost = createElement("div", "team-conversion-host");
+  const chartLayout = createElement("div", "attempts-goals-layout");
+  chartLayout.append(scatterHost, conversionHost);
+  scatterPanel.append(scatterScope, scatterStatus, chartLayout);
   const teamGoalsPanel = createElement("section", "panel");
   teamGoalsPanel.append(createElement("h2", "", "Goals by team"));
   const teamGoalsDescription = createElement("p", "visually-hidden");
@@ -87,6 +92,7 @@ export async function renderOverviewView(container, { signal } = {}) {
     cleanupScatter?.();
     cleanupScatter = null;
     scatterHost.replaceChildren();
+    conversionHost.replaceChildren();
     scatterScope.textContent = "";
     scatterStatus.textContent = "Loading team statistics…";
     scatterStatus.classList.remove("status-error");
@@ -96,12 +102,16 @@ export async function renderOverviewView(container, { signal } = {}) {
       const model = createTeamAttemptsGoalsModel(data);
       scatterScope.textContent = model.excludedTeams ? `${model.excludedTeams} teams excluded.` : "";
       scatterStatus.textContent = model.points.length ? "" : "No eligible team statistics are available.";
-      if (model.points.length) cleanupScatter = renderTeamAttemptsGoalsScatter(scatterHost, model);
+      if (model.points.length) {
+        cleanupScatter = renderTeamAttemptsGoalsScatter(scatterHost, model);
+        renderTeamConversionChart(conversionHost, createTeamConversionModel(model.points));
+      }
     } catch (error) {
       if (!active || version !== loadVersion) return;
       scatterStatus.textContent = error.message;
       scatterStatus.classList.add("status-error");
       scatterHost.replaceChildren();
+      conversionHost.replaceChildren();
     }
   }
   async function load() {
