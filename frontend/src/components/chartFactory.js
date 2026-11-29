@@ -10,8 +10,8 @@ export const segmentValueLabelsPlugin = {
 
     ctx.save();
     ctx.font = "bold 12px sans-serif";
-    ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+    const horizontal = chart.options && chart.options.indexAxis === "y";
     chart.data.datasets.forEach((dataset, datasetIndex) => {
       if (!chart.isDatasetVisible(datasetIndex)) return;
       const meta = chart.getDatasetMeta(datasetIndex);
@@ -19,10 +19,37 @@ export const segmentValueLabelsPlugin = {
         const value = dataset.data[dataIndex];
         if (!Number.isFinite(value)) return;
 
+        if (horizontal) {
+          const left = Math.min(element.x, element.base);
+          const right = Math.max(element.x, element.base);
+          const width = right - left;
+          let x;
+          if (value === 0) {
+            x = left + 4;
+            ctx.fillStyle = "#20252b";
+            ctx.textAlign = "left";
+          } else if (width >= 34) {
+            x = (left + right) / 2;
+            ctx.fillStyle = "#fff";
+            ctx.textAlign = "center";
+          } else if (right + 30 < chartArea.right) {
+            x = right + 4;
+            ctx.fillStyle = "#20252b";
+            ctx.textAlign = "left";
+          } else {
+            x = left - 4;
+            ctx.fillStyle = "#20252b";
+            ctx.textAlign = "right";
+          }
+          ctx.fillText(String(value), x, element.y);
+          return;
+        }
+
         const isZero = value === 0;
         const top = Math.min(element.y, element.base);
         const bottom = Math.max(element.y, element.base);
         ctx.fillStyle = isZero ? "#20252b" : "#fff";
+        ctx.textAlign = "center";
         ctx.fillText(
           String(value),
           element.x,
@@ -56,6 +83,25 @@ export function createChartScales(type, options = {}) {
     };
   }
   if (type === "doughnut") return {};
+
+  if (options.indexAxis === "y") {
+    const x = {
+      beginAtZero: options.xAxisBeginAtZero ?? true,
+      reverse: options.xAxisReverse ?? false,
+      title: { display: Boolean(options.xAxisTitle), text: options.xAxisTitle || "" },
+    };
+    const y = {
+      title: { display: Boolean(options.yAxisTitle), text: options.yAxisTitle || "" },
+    };
+    if (options.stacked) {
+      x.stacked = true;
+      y.stacked = true;
+    }
+    if (options.xAxisMin !== undefined) x.min = options.xAxisMin;
+    if (options.xAxisMax !== undefined) x.max = options.xAxisMax;
+    if (options.xAxisStepSize !== undefined) x.ticks = { stepSize: options.xAxisStepSize };
+    return { x, y };
+  }
 
   const y = {
     beginAtZero: options.yAxisBeginAtZero ?? true,
@@ -127,6 +173,7 @@ export function renderChart(canvas, tableContainer, chartData, options = {}) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      indexAxis: options.indexAxis || "x",
       ...(options.centerOverlay && type === "doughnut" ? { cutout: "82%" } : {}),
       plugins: {
         title: { display: true, text: options.title || "" },

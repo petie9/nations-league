@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createPlayerComparisonModel } from "../src/utils/playerComparison.js";
 
-test("builds percentile radar series and a raw-value accessible table", () => {
+test("builds percentile radar and independent original-value chart series", () => {
   const model = createPlayerComparisonModel({
     playerA: { playerName: "Player A" },
     playerB: { playerName: "Player B" },
@@ -27,36 +27,45 @@ test("builds percentile radar series and a raw-value accessible table", () => {
     [80.5, null],
     [50, 90],
   ]);
-  assert.deepEqual(model.rawRows.map((row) => [row.playerA, row.playerB]), [
-    ["4 (80.5th percentile)", "2 (50th percentile)"],
-    ["Not available", "8 (90th percentile)"],
+  assert.deepEqual(model.percentileChart.labels, ["Goals", "Saves"]);
+  assert.deepEqual(model.percentileChart.datasets.map((dataset) => dataset.data), [
+    [80.5, null],
+    [50, 90],
+  ]);
+  assert.deepEqual(model.rawCharts.map((chart) => chart.label), ["Goals", "Saves"]);
+  assert.deepEqual(model.rawCharts.map((chart) => chart.chart.datasets.map((dataset) => dataset.data)), [
+    [[4, 2]],
+    [[null, 8]],
+  ]);
+  assert.equal(
+    model.radarDescription,
+    "Percentile profile for Player A and Player B. Goals: Player A 80.5/100, Player B 50/100. Saves: Player A not available, Player B 90/100.",
+  );
+  assert.equal(model.percentileDescription, model.radarDescription);
+  assert.deepEqual(model.rawCharts.map((chart) => chart.accessibleDescription), [
+    "Goals totals: Player A 4, Player B 2.",
+    "Saves totals: Player A Not available, Player B 8.",
   ]);
 });
 
-test("compares the numbers displayed in each table without inventing missing values", () => {
+test("keeps all original values in separate metric charts without converting missing values to zero", () => {
   const rows = [
-    [4, 20, 2, 80, "playerA", "playerB"],
-    [0, 0, 1, 1, "playerB", "playerB"],
-    [3, 80, 3, 20, null, "playerA"],
-    [1.234, 44.44, 1.231, 44.43, null, null],
-    [1.005, 60, 1.004, 60, "playerA", null],
-    [-1.005, 30, -1.004, 30, "playerB", null],
-    [12345.6, 40, 10000, 50, "playerA", "playerB"],
-    [null, null, 2, 10, null, null],
-    [undefined, undefined, 2, 10, null, null],
-    ["invalid", "invalid", 2, 10, null, null],
-    [Infinity, Infinity, 2, 10, null, null],
+    [0, 10],
+    [1, 1],
+    [3, 2],
+    [56, 198],
+    [1, 11],
+    [null, 0],
   ];
   const model = createPlayerComparisonModel({
     playerA: { playerName: "A" },
     playerB: { playerName: "B" },
-    metrics: rows.map(([rawA, percentileA, rawB, percentileB], index) => ({
+    metrics: rows.map(([rawA, rawB], index) => ({
       label: `Metric ${index}`,
-      playerA: { rawValue: rawA, percentile: percentileA },
-      playerB: { rawValue: rawB, percentile: percentileB },
+      playerA: { rawValue: rawA, percentile: 50 },
+      playerB: { rawValue: rawB, percentile: 50 },
     })),
   });
-  assert.deepEqual(model.rawRows.map((row) => row.greater), rows.map((row) => row[4]));
-  assert.deepEqual(model.percentileWinners, rows.map((row) => row[5]));
-  assert.equal(model.rawRows[6].playerA, "12,345.6 (40th percentile)");
+  assert.deepEqual(model.rawCharts.map((chart) => chart.chart.datasets[0].data), rows);
+  assert.deepEqual(model.rawCharts[0].chart.labels, ["A", "B"]);
 });

@@ -26,6 +26,61 @@ test("leaves other chart scales unchanged unless stacking is requested", () => {
   assert.deepEqual(createChartScales("doughnut"), {});
 });
 
+test("supports a fixed percentile scale for horizontal grouped bars", () => {
+  const scales = createChartScales("bar", {
+    indexAxis: "y",
+    xAxisMin: 0,
+    xAxisMax: 100,
+    xAxisStepSize: 25,
+    xAxisTitle: "Percentile",
+  });
+
+  assert.equal(scales.x.min, 0);
+  assert.equal(scales.x.max, 100);
+  assert.equal(scales.x.ticks.stepSize, 25);
+  assert.equal(scales.x.title.text, "Percentile");
+  assert.equal(scales.y.min, undefined);
+  assert.equal(scales.y.max, undefined);
+});
+
+test("labels values on horizontal bars without turning zero or missing into a bar", () => {
+  const drawCalls = [];
+  const context = {
+    fillStyle: "",
+    font: "",
+    textAlign: "",
+    textBaseline: "",
+    save() {},
+    restore() {},
+    fillText(text, x, y) {
+      drawCalls.push({ text, x, y, color: this.fillStyle, align: this.textAlign });
+    },
+  };
+  const chart = {
+    ctx: context,
+    chartArea: { top: 0, bottom: 100, left: 0, right: 100 },
+    options: { indexAxis: "y" },
+    data: { datasets: [{ data: [75, 2, 0, null] }] },
+    getDatasetMeta: () => ({
+      data: [
+        { x: 75, y: 10, base: 10 },
+        { x: 12, y: 20, base: 10 },
+        { x: 10, y: 30, base: 10 },
+        { x: 20, y: 40, base: 10 },
+      ],
+    }),
+    isDatasetVisible: () => true,
+  };
+
+  chartFactory.segmentValueLabelsPlugin.afterDatasetsDraw(chart);
+
+  assert.deepEqual(drawCalls, [
+    { text: "75", x: 42.5, y: 10, color: "#fff", align: "center" },
+    { text: "2", x: 16, y: 20, color: "#20252b", align: "left" },
+    { text: "0", x: 14, y: 30, color: "#20252b", align: "left" },
+  ]);
+});
+
 test("draws visible values inside positive segments and zeros at the baseline", () => {
   const drawCalls = [];
   const context = {

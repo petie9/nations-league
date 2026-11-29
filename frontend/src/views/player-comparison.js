@@ -10,59 +10,14 @@ function node(tag, className, text) {
   return element;
 }
 
-function highlightGreater(row, greater) {
-  if (!greater) return;
-  const cell = row.querySelectorAll("td")[greater === "playerA" ? 0 : 1];
-  cell.classList.add("player-value-greater");
-  cell.setAttribute("aria-label", `${cell.textContent}, greater value`);
-  const marker = node("span", "greater-value-marker");
-  marker.setAttribute("aria-hidden", "true");
-  cell.append(marker);
-}
-
-function rawValuesTable(model, playerAName, playerBName) {
-  const table = document.createElement("table");
-  const caption = node(
-    "caption",
-    "",
-    "Original player statistics and their percentile values among players with that statistic.",
-  );
-  table.append(caption);
-  const head = document.createElement("thead");
-  const header = document.createElement("tr");
-  for (const label of ["Statistic", playerAName, playerBName]) {
-    const cell = node("th", "", label);
-    cell.scope = "col";
-    header.append(cell);
-  }
-  head.append(header);
-  table.append(head);
-  const body = document.createElement("tbody");
-  for (const rowData of model.rawRows) {
-    const row = document.createElement("tr");
-    const label = node("th", "", rowData.label);
-    label.scope = "row";
-    row.append(label, node("td", "", rowData.playerA), node("td", "", rowData.playerB));
-    highlightGreater(row, rowData.greater);
-    body.append(row);
-  }
-  table.append(body);
-  return table;
-}
-
 export async function renderPlayerComparisonView(container) {
   const section = node("section", "view view-player-comparison");
   section.append(node("p", "eyebrow", "Player analytics"));
   section.append(node("h1", "view-title", "Player comparison"));
   section.append(node(
     "p",
-    "view-intro",
-    "Compare two players using archive-backed summary statistics. Radar values are per-stat percentiles; the original values remain available below.",
-  ));
-  section.append(node(
-    "p",
     "data-note",
-    "Player statistics are consolidated totals, not match-level records. Missing statistics are unavailable and are not plotted as zero.",
+    "Totals are overall; percentiles compare players with that statistic. Missing is not zero.",
   ));
   const selectorGrid = node("div", "player-comparison-grid");
   const playerAHost = node("div");
@@ -71,15 +26,19 @@ export async function renderPlayerComparisonView(container) {
   const status = node("p", "view-status");
   status.setAttribute("role", "status");
   const comparisonPanel = node("section", "panel");
-  comparisonPanel.append(node("h2", "", "Available player statistics"));
-  const canvas = document.createElement("canvas");
-  const chartTable = node("div", "chart-table");
-  chartTable.id = "player-comparison-percentiles";
-  const chartWrap = node("div", "chart-wrap radar-chart-wrap");
-  chartWrap.append(canvas);
-  const rawTableHost = node("div", "table-scroll");
-  rawTableHost.id = "player-comparison-raw-values";
-  comparisonPanel.append(chartWrap, chartTable, rawTableHost);
+  comparisonPanel.append(node("h2", "", "Player comparison"));
+  const radarCanvas = document.createElement("canvas");
+  const radarWrap = node("div", "chart-wrap radar-chart-wrap");
+  const radarDataHost = node("div", "visually-hidden");
+  radarWrap.append(radarCanvas, radarDataHost);
+  const percentileCanvas = document.createElement("canvas");
+  const percentileWrap = node("div", "chart-wrap player-percentile-chart-wrap");
+  const percentileDataHost = node("div", "visually-hidden");
+  percentileWrap.append(percentileCanvas, percentileDataHost);
+  const rawChartsHost = node("div", "player-stat-chart-grid");
+  rawChartsHost.setAttribute("role", "group");
+  rawChartsHost.setAttribute("aria-label", "Original statistics by metric");
+  comparisonPanel.append(radarWrap, percentileWrap, rawChartsHost);
   section.append(selectorGrid, status, comparisonPanel);
   container.replaceChildren(section);
 
@@ -87,11 +46,14 @@ export async function renderPlayerComparisonView(container) {
   let playerA = null;
   let playerB = null;
   let comparisonRequest = 0;
+  let rawChartEntries = [];
   async function updateComparison() {
     const request = ++comparisonRequest;
-    destroyChart(canvas);
-    chartTable.replaceChildren();
-    rawTableHost.replaceChildren();
+    destroyChart(radarCanvas);
+    destroyChart(percentileCanvas);
+    rawChartEntries.forEach(({ canvas }) => destroyChart(canvas));
+    rawChartEntries = [];
+    rawChartsHost.replaceChildren();
     status.classList.remove("status-error");
     if (!playerA || !playerB) {
       status.textContent = "Select one player in each selector to compare their statistics.";
@@ -109,19 +71,47 @@ export async function renderPlayerComparisonView(container) {
       if (request !== comparisonRequest) return;
       const data = response.data;
       const model = createPlayerComparisonModel(data);
-      renderChart(canvas, chartTable, model.chart, {
+      renderChart(radarCanvas, radarDataHost, model.chart, {
         type: "radar",
-        title: "Player comparison by percentile (0–100)",
+        title: "Percentile profile (0–100)",
+        includeDataTable: false,
+        accessibleDescription: model.radarDescription,
       });
-      chartTable.querySelectorAll("tbody tr").forEach((row, index) => {
-        highlightGreater(row, model.percentileWinners[index]);
+      renderChart(percentileCanvas, percentileDataHost, model.percentileChart, {
+        type: "bar",
+        indexAxis: "y",
+        title: "Percentile comparison (0–100)",
+        xAxisMin: 0,
+        xAxisMax: 100,
+        xAxisStepSize: 25,
+        xAxisTitle: "Percentile",
+        showSegmentValues: true,
+        includeDataTable: false,
+        accessibleDescription: model.percentileDescription,
       });
-      rawTableHost.replaceChildren(rawValuesTable(
-        model,
-        data.playerA.playerName,
-        data.playerB.playerName,
-      ));
-      status.textContent = `${data.playerA.playerName} and ${data.playerB.playerName}: raw totals are shown alongside each percentile.`;
+      const rawChartsToRender = model.rawCharts.map((rawChart) => {
+        const canvas = document.createElement("canvas");
+        const rawChartWrap = node("div", "chart-wrap player-stat-chart-wrap");
+        const chartDataHost = node("div", "visually-hidden");
+        rawChartWrap.append(canvas, chartDataHost);
+        rawChartsHost.append(rawChartWrap);
+        rawChartEntries.push({ canvas });
+        return { rawChart, canvas, chartDataHost };
+      });
+      for (const { rawChart, canvas, chartDataHost } of rawChartsToRender) {
+        renderChart(canvas, chartDataHost, rawChart.chart, {
+          type: "bar",
+          title: rawChart.label,
+          showSegmentValues: true,
+          includeDataTable: false,
+          accessibleDescription: rawChart.accessibleDescription,
+        });
+      }
+      status.textContent = `A: ${data.playerA.playerName} · B: ${data.playerB.playerName}`;
+      rawChartsHost.setAttribute(
+        "aria-label",
+        `Original statistics for ${data.playerA.playerName} and ${data.playerB.playerName}`,
+      );
     } catch (error) {
       if (request !== comparisonRequest) return;
       status.textContent = error.message;
@@ -155,6 +145,8 @@ export async function renderPlayerComparisonView(container) {
     playerASelector.cleanup();
     playerBSelector.cleanup();
     comparisonRequest += 1;
-    destroyChart(canvas);
+    destroyChart(radarCanvas);
+    destroyChart(percentileCanvas);
+    rawChartEntries.forEach(({ canvas }) => destroyChart(canvas));
   };
 }
