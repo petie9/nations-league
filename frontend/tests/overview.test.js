@@ -18,7 +18,7 @@ test("normalizes overview filters and omits empty controls", () => {
   );
 });
 
-test("provides consistent chart and readable table alternatives", () => {
+test("provides consistent chart data and accessible descriptions", () => {
   const model = createOverviewViewModel({
     completedMatches: 10,
     upcomingFixtures: 4,
@@ -32,6 +32,8 @@ test("provides consistent chart and readable table alternatives", () => {
       { matchday: 1, homeWins: 3, draws: 1, awayWins: 1, unknownResults: 0 },
       { matchday: null, homeWins: 2, draws: 2, awayWins: 1, unknownResults: 1 },
     ],
+    teamGoals: [],
+    teamGoalsByMatchday: [],
     goalsByMatchday: [
       { matchday: 1, goals: 0, homeGoals: 0, awayGoals: 0, scoredMatches: 1, missingScoreMatches: 0 },
       { matchday: 2, goals: 3, homeGoals: 2, awayGoals: 1, scoredMatches: 1, missingScoreMatches: 1 },
@@ -47,8 +49,7 @@ test("provides consistent chart and readable table alternatives", () => {
     model.resultsAccessibleDescription,
     "Matchday 1: Home wins 3, Draws 1, Away wins 1. Unknown matchday: Home wins 2, Draws 2, Away wins 1, Unknown results 1.",
   );
-  assert.deepEqual(model.tableRows[3], ["Average goals per completed match", "2.50"]);
-  assert.deepEqual(model.tableRows[4], ["Recorded attendance", "Not available"]);
+  assert.equal("tableRows" in model, false);
   assert.deepEqual(model.goalsChart.labels, ["Matchday 1", "Matchday 2", "Unknown matchday"]);
   assert.deepEqual(model.goalsChart.datasets.map((dataset) => dataset.label), ["Home goals", "Away goals"]);
   assert.deepEqual(
@@ -73,6 +74,7 @@ test("produces an empty matchday chart and zero summary for no completed results
   const model = createOverviewViewModel({
     completedMatches: 0, upcomingFixtures: 2, goals: 0, homeWins: 0, draws: 0, awayWins: 0,
     averageGoalsPerMatch: null, attendance: null, resultsByMatchday: [], goalsByMatchday: [],
+    teamGoals: [], teamGoalsByMatchday: [],
   });
   assert.deepEqual(model.resultsChart.labels, []);
   assert.equal(model.resultsAccessibleDescription, "No completed match results are available.");

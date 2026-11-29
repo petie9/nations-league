@@ -57,13 +57,37 @@ export function normalizeOverviewFilters(values = {}) {
   );
 }
 
-function formatMetric(value, { decimals = 0 } = {}) {
-  if (value === null || value === undefined || !Number.isFinite(Number(value))) return "Not available";
-  return Number(value).toFixed(decimals);
+function createTeamGoalsChart(teamGoals) {
+  const totalsByTeam = new Map();
+  for (const row of teamGoals) {
+    const existing = totalsByTeam.get(row.team.teamId);
+    if (existing) {
+      existing.goals += row.goals;
+    } else {
+      totalsByTeam.set(row.team.teamId, {
+        teamId: row.team.teamId,
+        teamName: row.team.teamName,
+        teamCode: row.team.teamCode,
+        goals: row.goals,
+      });
+    }
+  }
+  const dataRows = [...totalsByTeam.values()].sort((left, right) => (
+    left.teamName.localeCompare(right.teamName) || left.teamId - right.teamId
+  ));
+  const cells = dataRows.filter((team) => team.goals > 0);
+  return {
+    cells,
+    dataRows,
+    accessibleDescription: dataRows.length
+      ? dataRows.map((team) => `${team.teamName}: ${team.goals} goals.`).join(" ")
+      : "No completed team goals are available.",
+  };
 }
 
 export function createOverviewViewModel(data) {
   const buckets = data.resultsByMatchday;
+  const teamGoalsChart = createTeamGoalsChart(data.teamGoals);
   const scoredGoals = data.goalsByMatchday.filter((bucket) => bucket.scoredMatches > 0);
   const goalsAccessibleDescription = scoredGoals.length
     ? scoredGoals.map((bucket) => {
@@ -90,6 +114,7 @@ export function createOverviewViewModel(data) {
     }).join(" ")
     : "No completed match results are available.";
   return {
+    teamGoalsChart,
     goalsAccessibleDescription,
     resultsAccessibleDescription,
     goalsChart: {
@@ -118,13 +143,6 @@ export function createOverviewViewModel(data) {
       })),
     },
     resultsSummary: `${data.homeWins} home wins, ${data.draws} draws, ${data.awayWins} away wins${unknown ? `, ${unknown} unknown results` : ""}.`,
-    tableRows: [
-      ["Completed matches", formatMetric(data.completedMatches)],
-      ["Upcoming fixtures", formatMetric(data.upcomingFixtures)],
-      ["Goals in completed matches", formatMetric(data.goals)],
-      ["Average goals per completed match", formatMetric(data.averageGoalsPerMatch, { decimals: 2 })],
-      ["Recorded attendance", formatMetric(data.attendance)],
-    ],
     incompleteGoalMatches,
   };
 }

@@ -73,6 +73,54 @@ test("returns unknown matchday and result buckets without counting upcoming matc
   ]);
 });
 
+test("returns filtered team matchday goals with zero totals and unknown matchdays", async (t) => {
+  const baseUrl = await withApplication(t, (database) => database.exec(`
+    INSERT INTO matches (match_id, status, kickoff_date, matchday, league_name, group_name,
+      home_team_id, away_team_id, home_score, away_score)
+    VALUES (3, 'FINISHED', '2026-09-25', 2, 'League A', 'Group A1', 1, 2, 0, 0),
+      (4, 'FINISHED', '2026-09-26', NULL, 'League A', 'Group A1', 1, 2, 1, 2),
+      (5, 'FINISHED', '2026-09-27', 3, 'League A', 'Group A1', 1, 2, 2, NULL),
+      (6, 'FINISHED', '2026-09-28', 2, 'League B', 'Group B1', 1, 2, 4, 2),
+    (7, 'UPCOMING', '2026-09-29', 2, 'League A', 'Group A1', 1, 2, NULL, NULL);
+  `));
+  const { data } = await (await fetch(`${baseUrl}/overview?league=League%20A`)).json();
+  assert.deepEqual(data.teamGoalsByMatchday, [
+    { matchday: 1, team: { teamId: 1, teamName: "England", teamCode: "ENG" }, goals: 2 },
+    { matchday: 1, team: { teamId: 2, teamName: "France", teamCode: "FRA" }, goals: 0 },
+    { matchday: 2, team: { teamId: 1, teamName: "England", teamCode: "ENG" }, goals: 0 },
+    { matchday: 2, team: { teamId: 2, teamName: "France", teamCode: "FRA" }, goals: 0 },
+    { matchday: null, team: { teamId: 1, teamName: "England", teamCode: "ENG" }, goals: 1 },
+    { matchday: null, team: { teamId: 2, teamName: "France", teamCode: "FRA" }, goals: 2 },
+  ]);
+  const filtered = await (await fetch(`${baseUrl}/overview?league=League%20A&matchday=2`)).json();
+  assert.deepEqual(filtered.data.teamGoalsByMatchday, [
+    { matchday: 2, team: { teamId: 1, teamName: "England", teamCode: "ENG" }, goals: 0 },
+    { matchday: 2, team: { teamId: 2, teamName: "France", teamCode: "FRA" }, goals: 0 },
+  ]);
+  const empty = await (await fetch(`${baseUrl}/overview?league=League%20Z`)).json();
+  assert.deepEqual(empty.data.teamGoalsByMatchday, []);
+});
+
+test("filters team matchday goals by league and group and excludes incomplete scores", async (t) => {
+  const baseUrl = await withApplication(t, (database) => database.exec(`
+    INSERT INTO matches (match_id, status, kickoff_date, matchday, league_name, group_name,
+      home_team_id, away_team_id, home_score, away_score)
+    VALUES (3, 'FINISHED', '2026-10-01', 2, 'League A', 'Group A1', 1, 2, 0, 0),
+      (4, 'FINISHED', '2026-10-02', 2, 'League A', 'Group A2', 1, 2, 3, 1),
+      (5, 'FINISHED', '2026-10-03', 3, 'League A', 'Group A1', 1, 2, 1, NULL);
+  `));
+  const response = await fetch(
+    `${baseUrl}/overview?league=League%20A&group=Group%20A1&matchday=2`,
+  );
+  const { data } = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(data.teamGoalsByMatchday, [
+    { matchday: 2, team: { teamId: 1, teamName: "England", teamCode: "ENG" }, goals: 0 },
+    { matchday: 2, team: { teamId: 2, teamName: "France", teamCode: "FRA" }, goals: 0 },
+  ]);
+});
+
 test("lists standings by group code or canonical group name without a league filter", async (t) => {
   const baseUrl = await withApplication(t);
   for (const group of ["A1", "Group%20A1"]) {

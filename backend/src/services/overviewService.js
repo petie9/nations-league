@@ -42,6 +42,15 @@ export function getOverview(database, filters = {}) {
     GROUP BY m.league_name, t.team_id, t.team_name, t.team_code
     ORDER BY m.league_name, t.team_name, t.team_id
   `).all(...completed.values);
+  const teamGoalsByMatchday = database.prepare(`
+    SELECT m.matchday, t.team_id, t.team_name, t.team_code,
+      SUM(CASE WHEN m.home_team_id = t.team_id THEN m.home_score ELSE m.away_score END) AS goals
+    FROM matches m
+    JOIN teams t ON t.team_id = m.home_team_id OR t.team_id = m.away_team_id
+    ${teamGoalsWhere}
+    GROUP BY m.matchday, t.team_id, t.team_name, t.team_code
+    ORDER BY m.matchday IS NULL, m.matchday, t.team_name, t.team_id
+  `).all(...completed.values);
 
   return {
     data: {
@@ -70,6 +79,11 @@ export function getOverview(database, filters = {}) {
       })),
       teamGoals: teamGoals.map((row) => ({
         leagueName: row.league_name,
+        team: { teamId: row.team_id, teamName: row.team_name, teamCode: row.team_code },
+        goals: row.goals,
+      })),
+      teamGoalsByMatchday: teamGoalsByMatchday.map((row) => ({
+        matchday: row.matchday,
         team: { teamId: row.team_id, teamName: row.team_name, teamCode: row.team_code },
         goals: row.goals,
       })),

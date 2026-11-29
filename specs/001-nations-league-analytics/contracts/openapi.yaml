@@ -74,6 +74,11 @@ paths:
                         description: Filtered team goal totals from completed matches with both scores present.
                         items:
                           $ref: "#/components/schemas/TeamGoalTotal"
+                      teamGoalsByMatchday:
+                        type: array
+                        description: Filtered team goals from completed matches with both scores present, ordered by matchday with unknown matchday last.
+                        items:
+                          $ref: "#/components/schemas/TeamGoalByMatchday"
   /standings:
     get:
       summary: Get source final group standings
@@ -456,6 +461,18 @@ components:
               type: string
             teamCode:
               type: string
+        goals:
+          type: integer
+          minimum: 0
+    TeamGoalByMatchday:
+      type: object
+      required: [matchday, team, goals]
+      properties:
+        matchday:
+          type: [integer, "null"]
+          minimum: 1
+        team:
+          $ref: "#/components/schemas/Team"
         goals:
           type: integer
           minimum: 0

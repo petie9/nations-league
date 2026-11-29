@@ -1,6 +1,7 @@
 import { getOverview, getStandings } from "../api/overview.js";
 import { createMatchFilters } from "../components/filters.js";
 import { destroyChart, renderChart } from "../components/chartFactory.js";
+import { renderTeamGoalsVoronoi } from "../components/teamGoalsVoronoi.js";
 import {
   createOverviewViewModel,
   normalizeOverviewFilters,
@@ -12,24 +13,6 @@ function createElement(tag, className, text) {
   if (className) element.className = className;
   if (text !== undefined) element.textContent = text;
   return element;
-}
-
-function renderOverviewTable(container, data) {
-  const model = createOverviewViewModel(data);
-  const table = document.createElement("table");
-  const caption = document.createElement("caption");
-  caption.textContent = "Tournament overview metrics";
-  table.append(caption);
-  const body = document.createElement("tbody");
-  for (const [label, value] of model.tableRows) {
-    const row = document.createElement("tr");
-    const heading = createElement("th", "", label);
-    heading.scope = "row";
-    row.append(heading, createElement("td", "", value));
-    body.append(row);
-  }
-  table.append(body);
-  container.replaceChildren(table);
 }
 
 export async function renderOverviewView(container, { signal } = {}) {
@@ -44,6 +27,12 @@ export async function renderOverviewView(container, { signal } = {}) {
   const filterHost = createElement("div", "filter-panel");
   const status = createElement("p", "view-status");
   status.setAttribute("role", "status");
+  const teamGoalsPanel = createElement("section", "panel");
+  teamGoalsPanel.append(createElement("h2", "", "Goals by team"));
+  const teamGoalsDescription = createElement("p", "visually-hidden");
+  teamGoalsDescription.id = "overview-team-goals-description";
+  const teamGoalsChartHost = createElement("div", "team-goals-chart");
+  teamGoalsPanel.append(teamGoalsDescription, teamGoalsChartHost);
   const resultsPanel = createElement("section", "panel");
   resultsPanel.append(createElement("h2", "", "Completed match results"));
   const resultsSummary = createElement("p", "results-summary");
@@ -63,18 +52,14 @@ export async function renderOverviewView(container, { signal } = {}) {
   const goalsTable = createElement("div", "chart-table");
   goalsTable.id = "overview-goals-data";
   goalsPanel.append(goalsNote, goalsWrap, goalsTable);
-  const totalsPanel = createElement("section", "panel");
-  totalsPanel.append(createElement("h2", "", "Tournament totals"));
-  const totalsTable = createElement("div", "table-scroll");
-  totalsPanel.append(totalsTable);
   const teamHost = createElement("div", "overview-team-host");
   section.append(
     createElement("h2", "filter-heading", "Tournament filters"),
     filterHost,
     status,
+    teamGoalsPanel,
     goalsPanel,
     resultsPanel,
-    totalsPanel,
     teamHost,
   );
   container.replaceChildren(section);
@@ -83,6 +68,7 @@ export async function renderOverviewView(container, { signal } = {}) {
   let loadVersion = 0;
   let active = true;
   let cleanupTeam = null;
+  let cleanupTeamGoals = null;
   function cleanup() {
     if (!active) return;
     active = false;
@@ -90,6 +76,7 @@ export async function renderOverviewView(container, { signal } = {}) {
     signal?.removeEventListener("abort", cleanup);
     destroyChart(canvas);
     destroyChart(goalsCanvas);
+    cleanupTeamGoals?.();
     cleanupTeam?.();
   }
   if (signal?.aborted) {
@@ -108,9 +95,12 @@ export async function renderOverviewView(container, { signal } = {}) {
     status.textContent = "Loading tournament data…";
     status.classList.remove("status-error");
     resultsSummary.textContent = "";
-    totalsTable.replaceChildren();
     tableHost.replaceChildren();
     goalsTable.replaceChildren();
+    cleanupTeamGoals?.();
+    cleanupTeamGoals = null;
+    teamGoalsChartHost.replaceChildren();
+    teamGoalsDescription.textContent = "";
     goalsNote.textContent = "";
     goalsWrap.hidden = true;
     destroyChart(canvas);
@@ -120,7 +110,7 @@ export async function renderOverviewView(container, { signal } = {}) {
       if (!active || version !== loadVersion) return;
       const data = response.data;
       const model = createOverviewViewModel(data);
-      renderOverviewTable(totalsTable, data);
+      cleanupTeamGoals = renderTeamGoalsVoronoi(teamGoalsChartHost, model.teamGoalsChart);
       if (model.goalsChart.labels.length) {
         goalsWrap.hidden = false;
         renderChart(goalsCanvas, goalsTable, model.goalsChart, {
@@ -158,9 +148,12 @@ export async function renderOverviewView(container, { signal } = {}) {
       if (!active || version !== loadVersion) return;
       status.textContent = error.message;
       status.classList.add("status-error");
-      totalsTable.replaceChildren();
       tableHost.replaceChildren();
       goalsTable.replaceChildren();
+      cleanupTeamGoals?.();
+      cleanupTeamGoals = null;
+      teamGoalsChartHost.replaceChildren();
+      teamGoalsDescription.textContent = "";
       goalsNote.textContent = "";
       goalsWrap.hidden = true;
       destroyChart(canvas);
