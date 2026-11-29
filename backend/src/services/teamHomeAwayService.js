@@ -7,9 +7,9 @@ function calculateMetrics(database, teamId, role, filters) {
   const row = database.prepare(`
     SELECT
       COUNT(*) AS played,
-      SUM(CASE WHEN ${role}_score > ${role === "home" ? "away" : "home"}_score THEN 1 ELSE 0 END) AS wins,
-      SUM(CASE WHEN home_score = away_score THEN 1 ELSE 0 END) AS draws,
-      SUM(CASE WHEN ${role}_score < ${role === "home" ? "away" : "home"}_score THEN 1 ELSE 0 END) AS losses
+      SUM(CASE WHEN result IS NOT NULL AND ${role}_score > ${role === "home" ? "away" : "home"}_score THEN 1 ELSE 0 END) AS wins,
+      SUM(CASE WHEN result IS NOT NULL AND home_score = away_score THEN 1 ELSE 0 END) AS draws,
+      SUM(CASE WHEN result IS NOT NULL AND ${role}_score < ${role === "home" ? "away" : "home"}_score THEN 1 ELSE 0 END) AS losses
     FROM matches m
     WHERE m.status = 'FINISHED' AND m.${role}_team_id = ?${filterSql}
   `).get(teamId, ...common.values);
@@ -38,13 +38,31 @@ export function listTeams(database) {
   };
 }
 
-export function getTeamHomeAway(database, teamId, filters = {}) {
+function findTeam(database, teamId) {
   const team = database.prepare(
     "SELECT team_id, team_name, team_code FROM teams WHERE team_id = ?",
   ).get(teamId);
   if (!team) {
     throw new ApiError(404, "NOT_FOUND", `Team ${teamId} was not found.`);
   }
+  return team;
+}
+
+export function getTeamResultFilterOptions(database, teamId) {
+  findTeam(database, teamId);
+  const rows = database.prepare(`
+    SELECT DISTINCT NULLIF(group_name, '') AS group_name, matchday
+    FROM matches
+    WHERE status = 'FINISHED' AND (home_team_id = ? OR away_team_id = ?)
+  `).all(teamId, teamId);
+  return { pairs: rows.map((row) => ({
+    groupName: row.group_name || null,
+    matchday: row.matchday,
+  })) };
+}
+
+export function getTeamHomeAway(database, teamId, filters = {}) {
+  const team = findTeam(database, teamId);
   const teamData = {
     teamId: team.team_id,
     teamName: team.team_name,

@@ -1,6 +1,28 @@
 const MATCH_FILTER_KEYS = ["league", "group", "matchday", "dateFrom", "dateTo", "status", "teamId", "venueId"];
 const OVERVIEW_FILTER_KEYS = ["league", "group", "matchday", "dateFrom", "dateTo"];
 
+export function createTeamAttemptsGoalsModel(data) {
+  const groups = [];
+  const byCoordinate = new Map();
+  for (const point of data.teams) {
+    const key = `${point.attempts},${point.goals}`;
+    let group = byCoordinate.get(key);
+    if (!group) {
+      group = { attempts: point.attempts, goals: point.goals, teams: [] };
+      byCoordinate.set(key, group);
+      groups.push(group);
+    }
+    group.teams.push(point);
+  }
+  return {
+    points: data.teams,
+    groups,
+    xMax: Math.max(1, ...data.teams.map((point) => point.attempts)),
+    yMax: Math.max(1, ...data.teams.map((point) => point.goals)),
+    excludedTeams: data.excludedTeams,
+  };
+}
+
 function normalizeText(value) {
   return typeof value === "string" ? value.trim() : "";
 }

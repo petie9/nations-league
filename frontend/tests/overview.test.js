@@ -1,9 +1,28 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  createTeamAttemptsGoalsModel,
   createOverviewViewModel,
   normalizeOverviewFilters,
 } from "../src/utils/overview.js";
+
+test("groups exact coincident coordinates without dropping points and uses safe domains", () => {
+  const teams = [
+    { team: { teamId: 1, teamName: "Alpha", teamCode: "A" }, attempts: 0, goals: 0 },
+    { team: { teamId: 2, teamName: "Beta", teamCode: "B" }, attempts: 0, goals: 0 },
+    { team: { teamId: 3, teamName: "Gamma", teamCode: "C" }, attempts: 5, goals: 2 },
+  ];
+  const model = createTeamAttemptsGoalsModel({ teams, excludedTeams: 2 });
+  assert.deepEqual(model.points, teams);
+  assert.deepEqual(model.groups.map((group) => group.teams.map((row) => row.team.teamName)), [["Alpha", "Beta"], ["Gamma"]]);
+  assert.equal(model.xMax, 5);
+  assert.equal(model.yMax, 2);
+  assert.equal(model.excludedTeams, 2);
+  const zeros = createTeamAttemptsGoalsModel({ teams: teams.slice(0, 1), excludedTeams: 0 });
+  assert.equal(zeros.xMax, 1);
+  assert.equal(zeros.yMax, 1);
+  assert.deepEqual(createTeamAttemptsGoalsModel({ teams: [], excludedTeams: 4 }).groups, []);
+});
 
 test("normalizes overview filters and omits empty controls", () => {
   assert.deepEqual(

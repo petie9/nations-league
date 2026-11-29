@@ -1,12 +1,8 @@
-import { getOverview, getStandings } from "../api/overview.js";
-import { createMatchFilters } from "../components/filters.js";
+import { getOverview, getTeamAttemptsGoals } from "../api/overview.js";
 import { destroyChart, renderChart } from "../components/chartFactory.js";
 import { renderTeamGoalsVoronoi } from "../components/teamGoalsVoronoi.js";
-import {
-  createOverviewViewModel,
-  normalizeOverviewFilters,
-} from "../utils/overview.js";
-import { renderTeamComparisonView } from "./team-comparison.js";
+import { createOverviewViewModel, createTeamAttemptsGoalsModel } from "../utils/overview.js";
+import { renderTeamAttemptsGoalsScatter } from "../components/teamAttemptsGoalsScatter.js";
 
 function createElement(tag, className, text) {
   const element = document.createElement(tag);
@@ -24,9 +20,15 @@ export async function renderOverviewView(container, { signal } = {}) {
     "view-intro",
     "Explore tournament results and goals by matchday.",
   ));
-  const filterHost = createElement("div", "filter-panel");
   const status = createElement("p", "view-status");
   status.setAttribute("role", "status");
+  const scatterPanel = createElement("section", "panel attempts-goals-panel");
+  scatterPanel.append(createElement("h2", "", "Goals and attempts by team"));
+  const scatterScope = createElement("p", "scatter-scope");
+  const scatterStatus = createElement("p", "view-status", "Loading team statistics…");
+  scatterStatus.setAttribute("role", "status");
+  const scatterHost = createElement("div", "attempts-goals-host");
+  scatterPanel.append(scatterScope, scatterStatus, scatterHost);
   const teamGoalsPanel = createElement("section", "panel");
   teamGoalsPanel.append(createElement("h2", "", "Goals by team"));
   const teamGoalsDescription = createElement("p", "visually-hidden");
@@ -52,23 +54,19 @@ export async function renderOverviewView(container, { signal } = {}) {
   const goalsTable = createElement("div", "chart-table");
   goalsTable.id = "overview-goals-data";
   goalsPanel.append(goalsNote, goalsWrap, goalsTable);
-  const teamHost = createElement("div", "overview-team-host");
   section.append(
+    scatterPanel,
     teamGoalsPanel,
-    createElement("h2", "filter-heading", "Tournament filters"),
-    filterHost,
     status,
     goalsPanel,
     resultsPanel,
-    teamHost,
   );
   container.replaceChildren(section);
 
-  let filters = {};
   let loadVersion = 0;
   let active = true;
-  let cleanupTeam = null;
   let cleanupTeamGoals = null;
+  let cleanupScatter = null;
   function cleanup() {
     if (!active) return;
     active = false;
@@ -77,20 +75,36 @@ export async function renderOverviewView(container, { signal } = {}) {
     destroyChart(canvas);
     destroyChart(goalsCanvas);
     cleanupTeamGoals?.();
-    cleanupTeam?.();
+    cleanupScatter?.();
   }
   if (signal?.aborted) {
     cleanup();
     return cleanup;
   }
   signal?.addEventListener("abort", cleanup, { once: true });
-  const standingsResponse = await getStandings();
-  if (!active) return cleanup;
-  const leagueOptions = [...new Set(standingsResponse.data.map((item) => item.leagueName))];
-  const groupOptions = [...new Set(standingsResponse.data.map((item) => item.groupName))];
-
-  async function load(nextFilters) {
-    filters = normalizeOverviewFilters(nextFilters);
+  async function loadScatter() {
+    const version = loadVersion;
+    cleanupScatter?.();
+    cleanupScatter = null;
+    scatterHost.replaceChildren();
+    scatterScope.textContent = "";
+    scatterStatus.textContent = "Loading team statistics…";
+    scatterStatus.classList.remove("status-error");
+    try {
+      const { data } = await getTeamAttemptsGoals();
+      if (!active || version !== loadVersion) return;
+      const model = createTeamAttemptsGoalsModel(data);
+      scatterScope.textContent = `${data.scope}. ${model.excludedTeams} teams excluded.`;
+      scatterStatus.textContent = model.points.length ? "" : "No eligible team statistics are available.";
+      if (model.points.length) cleanupScatter = renderTeamAttemptsGoalsScatter(scatterHost, model);
+    } catch (error) {
+      if (!active || version !== loadVersion) return;
+      scatterStatus.textContent = error.message;
+      scatterStatus.classList.add("status-error");
+      scatterHost.replaceChildren();
+    }
+  }
+  async function load() {
     const version = ++loadVersion;
     status.textContent = "Loading tournament data…";
     status.classList.remove("status-error");
@@ -106,7 +120,7 @@ export async function renderOverviewView(container, { signal } = {}) {
     destroyChart(canvas);
     destroyChart(goalsCanvas);
     try {
-      const response = await getOverview(filters);
+      const response = await getOverview();
       if (!active || version !== loadVersion) return;
       const data = response.data;
       const model = createOverviewViewModel(data);
@@ -143,7 +157,7 @@ export async function renderOverviewView(container, { signal } = {}) {
       }
       status.textContent = data.completedMatches
         ? `Showing ${data.completedMatches} completed matches and ${data.upcomingFixtures} upcoming fixtures.`
-        : "No completed matches match these filters.";
+        : "No completed matches are available.";
     } catch (error) {
       if (!active || version !== loadVersion) return;
       status.textContent = error.message;
@@ -161,24 +175,7 @@ export async function renderOverviewView(container, { signal } = {}) {
     }
   }
 
-  createMatchFilters(filterHost, {
-    leagues: leagueOptions,
-    groups: groupOptions,
-    fields: ["league", "group", "matchday", "dateFrom", "dateTo"],
-    onApply: load,
-  });
-  const [, teamCleanup] = await Promise.all([
-    load(filters),
-    renderTeamComparisonView(teamHost, { embedded: true, signal }).catch((error) => {
-      if (active) {
-        const message = createElement("p", "view-status status-error", error.message);
-        message.setAttribute("role", "alert");
-        teamHost.replaceChildren(message);
-      }
-      return null;
-    }),
-  ]);
-  cleanupTeam = teamCleanup;
-  if (!active) cleanupTeam?.();
+  const overviewLoad = load();
+  await Promise.all([overviewLoad, loadScatter()]);
   return cleanup;
 }

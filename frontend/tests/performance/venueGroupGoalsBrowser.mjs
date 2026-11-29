@@ -90,10 +90,20 @@ test("shows only the selected group's goal trend and clears it on selection chan
   await chooseCountry(page, firstGroup.teams[0].teamName);
   await page.locator("#venue-group-goals-streamgraph").waitFor();
   await assertTrendMatchesGroup(page, firstGroup);
+  await page.getByText(`${firstGroup.teams[0].teamName} · completed matches`, { exact: true }).waitFor();
+  assert.equal(await page.getByRole("form", { name: "Filter team results" }).count(), 0);
 
   await chooseCountry(page, secondGroup.teams[0].teamName);
   await page.locator("#venue-group-goals-streamgraph").waitFor();
   await assertTrendMatchesGroup(page, secondGroup);
+  await page.getByText(`${secondGroup.teams[0].teamName} · completed matches`, { exact: true }).waitFor();
+  assert.equal(await page.getByRole("form", { name: "Filter team results" }).count(), 0);
+
+  const layer = page.locator("#venue-group-goals-streamgraph .team-goals-stream-layer").first();
+  await layer.focus();
+  await page.locator("#venue-group-goals-chart").evaluate((element) => { element.style.paddingBottom = "10px"; });
+  await page.waitForTimeout(100);
+  assert.equal(await layer.evaluate((element) => document.activeElement === element), true);
 
   await page.getByRole("button", { name: "Clear selection" }).click();
   assert.match(await page.locator("#venue-group-goals-status").textContent(), /Select a country/i);

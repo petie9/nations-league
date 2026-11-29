@@ -1,6 +1,28 @@
 import { buildMatchFilter } from "../db/repositories/matchFilters.js";
 import { resolveGroup } from "./groupResolver.js";
 
+export function getTeamAttemptsGoals(database) {
+  const rows = database.prepare(`
+    SELECT t.team_id, t.team_name, t.team_code, s.attempts, s.goals
+    FROM teams t LEFT JOIN team_statistics s ON s.team_id = t.team_id
+    ORDER BY t.team_name, t.team_id
+  `).all();
+  const teams = [];
+  let excludedTeams = 0;
+  for (const row of rows) {
+    if (![row.attempts, row.goals].every((value) => typeof value === "number" && Number.isFinite(value) && value >= 0)) {
+      excludedTeams++;
+      continue;
+    }
+    teams.push({
+      team: { teamId: row.team_id, teamName: row.team_name, teamCode: row.team_code },
+      attempts: row.attempts,
+      goals: row.goals,
+    });
+  }
+  return { data: { scope: "Current tournament team-statistics snapshot", teams, excludedTeams } };
+}
+
 export function getOverview(database, filters = {}) {
   const where = buildMatchFilter(filters);
   const result = database.prepare(`

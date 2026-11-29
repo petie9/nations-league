@@ -1,10 +1,10 @@
 import { Router } from "express";
 import { ApiError } from "../middleware/apiError.js";
 import { parsePathInteger, validateQuery } from "../middleware/validateQuery.js";
-import { getOverview, listStandings } from "../../services/overviewService.js";
+import { getOverview, getTeamAttemptsGoals, listStandings } from "../../services/overviewService.js";
 import { getStandingsHistory, getStandingsRankings } from "../../services/standingsHistoryService.js";
 import { listVenueMatches, listVenues } from "../../services/venueService.js";
-import { getTeamHomeAway, listTeams } from "../../services/teamHomeAwayService.js";
+import { getTeamHomeAway, getTeamResultFilterOptions, listTeams } from "../../services/teamHomeAwayService.js";
 import { getTeamTravel } from "../../services/teamTravelService.js";
 import { comparePlayers, listPlayerFilters, listPlayers } from "../../services/playerService.js";
 
@@ -45,6 +45,14 @@ export function createApiRouter(database, config = {}) {
       throw new ApiError(503, "DATA_UNAVAILABLE", "The analytics database is not ready.");
     }
     response.json(getOverview(database, request.validatedQuery));
+  });
+  router.get("/overview/team-attempts-goals", validateQuery({}), (_request, response) => {
+    if (!database) {
+      return response.status(503).json({
+        error: { code: "DATA_UNAVAILABLE", message: "The analytics database is not ready." },
+      });
+    }
+    response.json(getTeamAttemptsGoals(database));
   });
   router.get(
     "/standings",
@@ -93,6 +101,15 @@ export function createApiRouter(database, config = {}) {
     }
     const teamId = parsePathInteger(request.params.teamId, "teamId");
     response.json({ data: getTeamTravel(database, teamId) });
+  });
+  router.get("/teams/:teamId/result-filter-options", validateQuery({}), (request, response) => {
+    if (!database) {
+      return response.status(503).json({
+        error: { code: "DATA_UNAVAILABLE", message: "The analytics database is not ready." },
+      });
+    }
+    const teamId = parsePathInteger(request.params.teamId, "teamId");
+    response.json({ data: getTeamResultFilterOptions(database, teamId) });
   });
   router.get(
     "/teams/:teamId/results",

@@ -35,3 +35,19 @@ test("applies competition filters and rejects unknown teams", (t) => {
   assert.deepEqual(comparison.home, { matchesPlayed: 0, wins: 0, draws: 0, losses: 0 });
   assert.throws(() => getTeamHomeAway(database, 999), /Team 999 was not found/);
 });
+
+test("counts completed matches with unknown results as unclassified, even when scores exist", (t) => {
+  const database = createFixtureDatabase(t);
+  database.exec(`
+    INSERT INTO matches (match_id, status, kickoff_date, league_name, group_name, matchday,
+      home_team_id, away_team_id, home_score, away_score, result)
+    VALUES (3, 'FINISHED', '2026-10-10', 'League A', 'Group A1', 2, 1, 2, 2, 0, NULL),
+      (4, 'FINISHED', '2026-10-11', 'League A', 'Group A1', 2, 2, 1, 1, 1, NULL);
+  `);
+  const full = getTeamHomeAway(database, 1);
+  assert.deepEqual(full.home, { matchesPlayed: 2, wins: 1, draws: 0, losses: 0 });
+  assert.deepEqual(full.away, { matchesPlayed: 1, wins: 0, draws: 0, losses: 0 });
+  const filtered = getTeamHomeAway(database, 1, { group: "Group A1", matchday: 2 });
+  assert.deepEqual(filtered.home, { matchesPlayed: 1, wins: 0, draws: 0, losses: 0 });
+  assert.deepEqual(filtered.away, { matchesPlayed: 1, wins: 0, draws: 0, losses: 0 });
+});

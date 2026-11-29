@@ -79,6 +79,52 @@ paths:
                         description: Filtered team goals from completed matches with both scores present, ordered by matchday with unknown matchday last.
                         items:
                           $ref: "#/components/schemas/TeamGoalByMatchday"
+  /overview/team-attempts-goals:
+    get:
+      summary: Get the unfiltered aggregate team attempts and goals snapshot
+      description: No query parameters are accepted. Missing or invalid statistics are excluded and counted.
+      responses:
+        "200":
+          description: Snapshot points ordered by team name and ID, including valid zero values.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [scope, teams, excludedTeams]
+                    properties:
+                      scope:
+                        const: Current tournament team-statistics snapshot
+                      teams:
+                        type: array
+                        items:
+                          type: object
+                          required: [team, attempts, goals]
+                          properties:
+                            team:
+                              $ref: "#/components/schemas/Team"
+                            attempts:
+                              type: number
+                              minimum: 0
+                            goals:
+                              type: number
+                              minimum: 0
+                      excludedTeams:
+                        type: integer
+                        minimum: 0
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "503":
+          description: The analytics database is not ready (DATA_UNAVAILABLE).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /standings:
     get:
       summary: Get source final group standings
@@ -203,7 +249,7 @@ paths:
         - $ref: "#/components/parameters/dateTo"
       responses:
         "200":
-          description: Only wins, draws, and losses, split by home and away role.
+          description: Match totals and win/draw/loss counts by role. Completed matches with unknown results or missing scores are included in totals but not classified.
           content:
             application/json:
               schema:

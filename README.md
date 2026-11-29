@@ -86,16 +86,22 @@ the API runs on a separate host.
   reconstructions rather than official historical snapshots.
 - Overview shows a country-level Voronoi goal distribution alongside the
   existing matchday goal and completed-result charts. Goals by team shows
-  overall totals for all completed matches with known scores; the shared
-  tournament filters remain for the other Overview charts. The treemap sizes
+  overall totals for all completed matches with known scores; Overview has
+  no tournament filter panel. The chart sizes
   countries by goals and exposes country totals through chart labels and its
   accessible description. Select a country in Venues to see a streamgraph for
   that country's group; it includes only that group's teams, with exact
   matchday values available from each keyboard-focusable layer. Unknown
   matchday goals are disclosed but not plotted. The Tournament totals panel
   is not shown. Incomplete scores are disclosed rather than counted.
-  Tournament and team-result filters are independent. Player comparison
-  retains original values in an accessible table.
+  Player comparison retains original values and percentiles in accessible
+  tables. A light-green cell and triangle mark the greater displayed value
+  in each comparable row; equal or unavailable values are not highlighted.
+- The Overview attempts/goals scatter plot compares aggregate team-statistics
+  snapshot totals, not per-match values. Focus, hover or tap a point for exact
+  team values; shared positions list every team. Long axis maxima may be
+  abbreviated; an approximation is marked with ≈ and the exact value remains
+  accessible. Missing or invalid values are excluded and counted.
 - Team travel uses all completed matches, independent of filters. It sums
   great-circle distances between consecutive venues using approximate
   host-city coordinates, not actual routes or stadium locations. Missing
@@ -113,6 +119,13 @@ the API runs on a separate host.
   line chart, and displays goals by matchday for every team in that group.
   Both charts retain all teams in the group and have no accompanying data
   tables; there is no separate Standings view.
+- The same Venues country selection also displays home and away completed
+  match results across all groups and matchdays, including unknown groups and
+  matchdays, without result-filter controls.
+  Each role shows its match total and win, draw, loss, and unknown counts
+  inside its doughnut chart, including zero counts. Matches with an unknown
+  result or missing scores are counted as unknown. Roles with no matches or
+  only unknown outcomes show their counts with an explanatory message instead.
 - The ordinary geographic map marks venues with selectable points. Each point
   has one ring segment per completed match with both scores: green for a home
   win, gray for a draw, and red for a home loss. Its center shows the distinct
@@ -153,13 +166,13 @@ npm run build
 The performance check rebuilds the frontend, imports the checked-in archive
 into a temporary in-memory database, and runs headless Chrome/Chromium browser
 checks for the combined view, map travel, goals, and map scrolling. It verifies the initial
-dashboard render is under 3 seconds and a common local filter is under 1
+dashboard render is under 3 seconds and a country result update is under 1
 second. If Chrome is not at a standard install path, set `CHROME_PATH` to its
 executable. The automated tests never write to the generated database or
 source archive.
 
 In the local browser walkthrough, verify all three navigation views, team
-travel and both independent Overview filter sets, both
+travel, unrestricted country results and the Overview scatter plot, both
 independently filtered player selectors, chart value alternatives, and venue
 match history displayed in place. A blocked tile layer must leave venue history
 available; there is no standalone Matches or Standings view.

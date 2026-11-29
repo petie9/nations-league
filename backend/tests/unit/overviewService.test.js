@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { openDatabase } from "../../src/db/database.js";
 import { importArchive } from "../../src/ingestion/importArchive.js";
-import { getOverview, listStandings } from "../../src/services/overviewService.js";
+import { getOverview, getTeamAttemptsGoals, listStandings } from "../../src/services/overviewService.js";
 import { writeArchiveFixture } from "../helpers/archiveFixture.js";
 import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
@@ -17,6 +17,41 @@ function createFixtureDatabase(t) {
   importArchive({ database, archiveDir });
   return database;
 }
+
+test("returns only valid team-statistics snapshot points and counts every excluded team", (t) => {
+  const database = createFixtureDatabase(t);
+  database.exec(`
+    DELETE FROM team_statistics;
+    INSERT INTO teams (team_id, team_name, team_code) VALUES
+      (3, 'Alpha', 'ALP'), (4, 'Beta', 'BET'), (5, 'Invalid', 'INV'),
+      (6, 'Negative', 'NEG'), (7, 'Infinite', 'INF');
+    INSERT INTO team_statistics (team_id, attempts, goals) VALUES
+      (1, 0, 0), (2, 0, 0), (3, 10, 4), (5, 'bad', 1), (6, 1, -1), (7, 1e999, 1);
+  `);
+  const snapshot = getTeamAttemptsGoals(database);
+  assert.deepEqual(snapshot.data, {
+    scope: "Current tournament team-statistics snapshot",
+    teams: [
+      { team: { teamId: 3, teamName: "Alpha", teamCode: "ALP" }, attempts: 10, goals: 4 },
+      { team: { teamId: 1, teamName: "England", teamCode: "ENG" }, attempts: 0, goals: 0 },
+      { team: { teamId: 2, teamName: "France", teamCode: "FRA" }, attempts: 0, goals: 0 },
+    ],
+    excludedTeams: 4,
+  });
+  getOverview(database, { league: "League Z" });
+  assert.deepEqual(getTeamAttemptsGoals(database), snapshot);
+  database.exec("UPDATE team_statistics SET goals = NULL");
+  assert.equal(getTeamAttemptsGoals(database).data.excludedTeams, 7);
+  assert.deepEqual(getTeamAttemptsGoals(database).data.teams, []);
+});
+
+test("returns an empty snapshot for an empty team population", (t) => {
+  const database = openDatabase(":memory:");
+  t.after(() => database.close());
+  assert.deepEqual(getTeamAttemptsGoals(database).data, {
+    scope: "Current tournament team-statistics snapshot", teams: [], excludedTeams: 0,
+  });
+});
 
 test("separates completed results from scheduled fixtures and calculates totals", (t) => {
   const database = createFixtureDatabase(t);

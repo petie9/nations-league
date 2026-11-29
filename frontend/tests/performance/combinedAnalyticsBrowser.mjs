@@ -2,72 +2,49 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { openDashboard } from "./browserFixture.mjs";
 
-test("combines overview and team analysis while keeping filters independent", async (t) => {
-  const { page } = await openDashboard(t);
-  await page.locator("#team-results-data table").waitFor({ timeout: 3000 });
-  assert.equal(await page.locator(".team-travel-content").count(), 0);
-  assert.deepEqual(await page.locator(".primary-nav button").allTextContents(), ["Overview", "Venues", "Player Comparison"]);
-  const tournament = page.getByRole("form", { name: "Filter tournament data" });
-  const teamFilters = page.getByRole("form", { name: "Filter team results" });
-  await tournament.getByLabel("League").selectOption({ label: "League A" });
-  await Promise.all([
-    page.waitForResponse((response) => response.url().includes("/api/v1/overview?league=")),
-    tournament.getByRole("button", { name: "Apply filters" }).click(),
-  ]);
-  assert.equal(await teamFilters.getByLabel("League").inputValue(), "");
-  const selector = page.getByLabel("National team");
-  const options = await selector.locator("option").evaluateAll((nodes) => nodes.map((node) => node.value));
-  await selector.selectOption(options[1]);
-  const selected = await selector.locator("option:checked").textContent();
-  await page.waitForFunction((name) => document.querySelector(".view-team-comparison > .view-status")?.textContent.includes(name), selected.split(" (")[0]);
-  assert.equal(await tournament.getByLabel("League").inputValue(), "League A");
-  await page.getByRole("button", { name: "Venues", exact: true }).click();
-  await page.locator(".venue-map").waitFor();
-  await page.getByRole("button", { name: "Overview", exact: true }).click();
-  await page.locator("#team-results-data table").waitFor();
-});
+async function chooseCountry(page, name) {
+  await page.getByRole("combobox", { name: "Search for a country" }).fill(name);
+  await page.getByRole("option", { name, exact: true }).click();
+}
 
-test("cleans up charts immediately when leaving an overview with pending initial team requests", async (t) => {
-  const { page } = await openDashboard(t);
-  await page.locator("#team-results-data table").waitFor();
-  let releaseResults;
-  const resultsGate = new Promise((resolve) => { releaseResults = resolve; });
-  await page.route("**/api/v1/teams/*/results*", async (route) => {
-    await resultsGate;
-    await route.continue();
+test("loads unrestricted results once per country independently of venue insights", async (t) => {
+  const { page, database } = await openDashboard(t);
+  const england = database.prepare("SELECT team_id FROM teams WHERE team_name = ?").get("England").team_id;
+  const albania = database.prepare("SELECT team_id FROM teams WHERE team_name = ?").get("Albania").team_id;
+  database.prepare("DELETE FROM matches WHERE home_team_id IN (?, ?) OR away_team_id IN (?, ?)").run(england, albania, england, albania);
+  const add = database.prepare(`
+    INSERT INTO matches (match_id, status, kickoff_date, league_name, group_name, matchday,
+      home_team_id, away_team_id, home_score, away_score, result)
+    VALUES (?, ?, '2026-10-10', 'League A', ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const id = database.prepare("SELECT COALESCE(MAX(match_id), 0) AS id FROM matches").get().id;
+  add.run(id + 1, "FINISHED", "Group Fixture", 1, england, albania, 2, 0, "HOME_WIN");
+  add.run(id + 2, "FINISHED", null, null, albania, england, null, null, null);
+  add.run(id + 3, "UPCOMING", "Group Upcoming", 99, england, albania, null, null, null);
+  const requests = [];
+  page.on("request", (request) => {
+    if (/\/teams\/\d+\/(results|result-filter-options)/.test(request.url())) requests.push(request.url());
   });
-  try {
-    await page.getByRole("button", { name: "Venues", exact: true }).click();
-    await page.locator(".venue-map").waitFor();
-    const pendingResults = page.waitForRequest((request) => request.url().includes("/results"));
-    await page.getByRole("button", { name: "Overview", exact: true }).click();
-    await pendingResults;
-    await page.locator(".view-overview canvas[data-chart-type=line][aria-description]").waitFor();
-    await page.evaluate(() => {
-      const canvas = document.querySelector(".view-overview .chart-wrap canvas");
-      window.removedChartListeners = 0;
-      window.detachedCanvasContexts = 0;
-      const remove = canvas.removeEventListener;
-      canvas.removeEventListener = function (...args) {
-        window.removedChartListeners++;
-        return remove.apply(this, args);
-      };
-      const getContext = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function (...args) {
-        if (!this.isConnected) window.detachedCanvasContexts++;
-        return getContext.apply(this, args);
-      };
-    });
-    await page.getByRole("button", { name: "Player Comparison", exact: true }).click();
-    assert.ok(await page.evaluate(() => window.removedChartListeners) > 0, "overview chart should be destroyed immediately");
-    const resultsResponse = page.waitForResponse((response) => response.url().includes("/results"));
-    releaseResults();
-    const results = await resultsResponse;
-    assert.equal(results.status(), 200);
-    await results.finished();
-    await page.waitForTimeout(150);
-    assert.equal(await page.evaluate(() => window.detachedCanvasContexts), 0);
-  } finally {
-    releaseResults();
+  assert.deepEqual(await page.locator(".primary-nav button").allTextContents(), ["Overview", "Venues", "Player Comparison"]);
+  await page.getByRole("button", { name: "Venues", exact: true }).click();
+  assert.equal(await page.getByRole("form", { name: "Filter team results" }).count(), 0);
+  assert.equal(await page.getByRole("heading", { name: "Team result filters" }).count(), 0);
+  for (const [name, idValue, expected] of [
+    ["England", england, [["Wins: 1", "Draws: 0", "Losses: 0", "Unknown: 0"], ["Wins: 0", "Draws: 0", "Losses: 0", "Unknown: 1"]]],
+    ["Albania", albania, [["Wins: 0", "Draws: 0", "Losses: 0", "Unknown: 1"], ["Wins: 0", "Draws: 0", "Losses: 1", "Unknown: 0"]]],
+  ]) {
+    await chooseCountry(page, name);
+    await page.getByText(`${name} · completed matches`, { exact: true }).waitFor();
+    const roles = page.locator(".view-team-comparison .team-role");
+    for (let i = 0; i < 2; i++) {
+      assert.deepEqual(await roles.nth(i).locator(".team-result-counts li").allTextContents(), expected[i]);
+    }
+    assert.equal(requests.filter((url) => new URL(url).pathname.endsWith(`/${idValue}/results`)).length, 1);
+    await page.locator(".travel-summary").waitFor();
+    assert.ok(await page.locator("#venue-group-goals-heading").count());
+    assert.ok(await page.locator(".leaflet-container").count());
   }
+  assert.equal(requests.length, 2);
+  assert.ok(requests.every((url) => new URL(url).search === ""));
+  assert.equal(await page.locator(".applied-filters, .filter-feedback").count(), 0);
 });

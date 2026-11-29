@@ -25,6 +25,45 @@ async function withApplication(t, prepare = () => {}) {
   return `http://127.0.0.1:${server.address().port}/api/v1`;
 }
 
+test("serves the unfiltered attempts/goals snapshot and rejects query parameters", async (t) => {
+  const baseUrl = await withApplication(t, (database) => database.exec(`
+    DELETE FROM team_statistics;
+    INSERT INTO team_statistics (team_id, attempts, goals) VALUES (1, 0, 0), (2, 12, 3);
+    INSERT INTO teams (team_id, team_name, team_code) VALUES (3, 'Missing', 'MIS');
+  `));
+  const response = await fetch(`${baseUrl}/overview/team-attempts-goals`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { data: {
+    scope: "Current tournament team-statistics snapshot",
+    teams: [
+      { team: { teamId: 1, teamName: "England", teamCode: "ENG" }, attempts: 0, goals: 0 },
+      { team: { teamId: 2, teamName: "France", teamCode: "FRA" }, attempts: 12, goals: 3 },
+    ],
+    excludedTeams: 1,
+  } });
+  const invalid = await fetch(`${baseUrl}/overview/team-attempts-goals?matchday=1`);
+  assert.equal(invalid.status, 400);
+  assert.equal((await invalid.json()).error.code, "VALIDATION_ERROR");
+});
+
+test("reports an unavailable snapshot database", async (t) => {
+  const server = createApp().listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  t.after(() => new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())));
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/v1/overview/team-attempts-goals`);
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error.code, "DATA_UNAVAILABLE");
+});
+
+test("returns an empty snapshot with the actual exclusion count", async (t) => {
+  const baseUrl = await withApplication(t, (database) => database.exec("DELETE FROM team_statistics"));
+  const response = await fetch(`${baseUrl}/overview/team-attempts-goals`);
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).data, {
+    scope: "Current tournament team-statistics snapshot", teams: [], excludedTeams: 2,
+  });
+});
+
 test("serves filtered overview and standings with the OpenAPI response shapes", async (t) => {
   const baseUrl = await withApplication(t);
   const overviewResponse = await fetch(

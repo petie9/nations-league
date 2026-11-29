@@ -35,7 +35,7 @@ function findChromeExecutable() {
   return executable;
 }
 
-test("renders the initial dashboard under 3 seconds and filters under 1 second", async (t) => {
+test("renders the initial dashboard under 3 seconds and country results under 1 second", async (t) => {
   const database = openDatabase(":memory:");
   t.after(() => database.close());
   importArchive({ database, archiveDir, locations });
@@ -71,18 +71,15 @@ test("renders the initial dashboard under 3 seconds and filters under 1 second",
   ]);
   assert.equal(await page.locator(".metric-grid").count(), 0);
 
-  const previousStatus = await page.locator(".view-overview > .view-status").textContent();
-  const filterStartedAt = performance.now();
-  await page.getByRole("form", { name: "Filter tournament data" }).getByLabel("League").selectOption({ label: "League A" });
+  await page.getByRole("button", { name: "Venues", exact: true }).click();
+  await page.getByRole("combobox", { name: "Search for a country" }).fill("England");
+  const selectionStartedAt = performance.now();
   await Promise.all([
     page.waitForResponse((response) =>
-      response.url().includes("/api/v1/overview") && response.status() === 200),
-    page.getByRole("form", { name: "Filter tournament data" }).getByRole("button", { name: "Apply filters" }).click(),
+      response.url().endsWith("/results") && response.status() === 200),
+    page.getByRole("option", { name: "England", exact: true }).click(),
   ]);
-  await page.waitForFunction(
-    (status) => document.querySelector(".view-overview > .view-status")?.textContent !== status,
-    previousStatus,
-  );
-  const filterDuration = performance.now() - filterStartedAt;
-  assert.ok(filterDuration < 1000, `common local filter took ${filterDuration.toFixed(1)} ms`);
+  await page.getByText("England · completed matches", { exact: true }).waitFor();
+  const selectionDuration = performance.now() - selectionStartedAt;
+  assert.ok(selectionDuration < 1000, `country result update took ${selectionDuration.toFixed(1)} ms`);
 });

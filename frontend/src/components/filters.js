@@ -32,6 +32,9 @@ export function createMatchFilters(container, {
   venues = [],
   values = {},
   fields = ["league", "group", "matchday", "dateFrom", "dateTo"],
+  matchdays = null,
+  onDraftChange,
+  onReset,
   onApply,
 } = {}) {
   const form = document.createElement("form");
@@ -86,11 +89,15 @@ export function createMatchFilters(container, {
     form.append(createField("Venue", venue));
   }
   if (fields.includes("matchday")) {
-    const matchday = document.createElement("input");
-    matchday.type = "number";
-    matchday.name = "matchday";
-    matchday.min = "1";
-    matchday.step = "1";
+    const matchday = matchdays === null
+      ? document.createElement("input")
+      : createSelect("matchday", "matchday", matchdays, "All matchdays");
+    if (matchdays === null) {
+      matchday.type = "number";
+      matchday.name = "matchday";
+      matchday.min = "1";
+      matchday.step = "1";
+    }
     matchday.value = values.matchday ?? "";
     form.append(createField("Matchday", matchday));
   }
@@ -130,7 +137,14 @@ export function createMatchFilters(container, {
     }
   });
   form.addEventListener("reset", () => {
-    queueMicrotask(() => onApply?.({}));
+    if (!onReset) queueMicrotask(() => onApply?.({}));
+  });
+  if (onReset) form.addEventListener("reset", (event) => {
+    event.preventDefault();
+    onReset();
+  });
+  if (onDraftChange) form.addEventListener("change", (event) => {
+    if (event.target.name === "group" || event.target.name === "matchday") onDraftChange(event.target.name);
   });
 
   container.replaceChildren(form);
