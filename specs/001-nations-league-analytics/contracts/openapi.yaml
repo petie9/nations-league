@@ -69,6 +69,11 @@ paths:
                         description: Filtered completed score pairs, ordered by matchday with unknown matchday last.
                         items:
                           $ref: "#/components/schemas/MatchdayGoals"
+                      teamGoals:
+                        type: array
+                        description: Filtered team goal totals from completed matches with both scores present.
+                        items:
+                          $ref: "#/components/schemas/TeamGoalTotal"
   /standings:
     get:
       summary: Get source final group standings
@@ -413,8 +418,8 @@ components:
   schemas:
     MatchdayGoals:
       type: object
-      required: [matchday, goals, scoredMatches, missingScoreMatches]
-      description: Goals are null exactly when scoredMatches is zero; otherwise they are the subtotal from complete score pairs.
+      required: [matchday, goals, homeGoals, awayGoals, scoredMatches, missingScoreMatches]
+      description: Goal subtotals are null exactly when scoredMatches is zero; otherwise they are sums from complete score pairs.
       properties:
         matchday:
           type: [integer, "null"]
@@ -422,10 +427,36 @@ components:
         goals:
           type: [integer, "null"]
           minimum: 0
+        homeGoals:
+          type: [integer, "null"]
+          minimum: 0
+        awayGoals:
+          type: [integer, "null"]
+          minimum: 0
         scoredMatches:
           type: integer
           minimum: 0
         missingScoreMatches:
+          type: integer
+          minimum: 0
+    TeamGoalTotal:
+      type: object
+      required: [leagueName, team, goals]
+      properties:
+        leagueName:
+          type: string
+        team:
+          type: object
+          required: [teamId, teamName, teamCode]
+          properties:
+            teamId:
+              type: integer
+              minimum: 1
+            teamName:
+              type: string
+            teamCode:
+              type: string
+        goals:
           type: integer
           minimum: 0
     MatchdayResults:

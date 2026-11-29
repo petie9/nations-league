@@ -33,22 +33,34 @@ test("provides consistent chart and readable table alternatives", () => {
       { matchday: null, homeWins: 2, draws: 2, awayWins: 1, unknownResults: 1 },
     ],
     goalsByMatchday: [
-      { matchday: 1, goals: 0, scoredMatches: 1, missingScoreMatches: 0 },
-      { matchday: 2, goals: 3, scoredMatches: 1, missingScoreMatches: 1 },
-      { matchday: 3, goals: null, scoredMatches: 0, missingScoreMatches: 1 },
-      { matchday: null, goals: 2, scoredMatches: 1, missingScoreMatches: 0 },
+      { matchday: 1, goals: 0, homeGoals: 0, awayGoals: 0, scoredMatches: 1, missingScoreMatches: 0 },
+      { matchday: 2, goals: 3, homeGoals: 2, awayGoals: 1, scoredMatches: 1, missingScoreMatches: 1 },
+      { matchday: 3, goals: null, homeGoals: null, awayGoals: null, scoredMatches: 0, missingScoreMatches: 1 },
+      { matchday: null, goals: 2, homeGoals: 1, awayGoals: 1, scoredMatches: 1, missingScoreMatches: 0 },
     ],
   });
 
   assert.deepEqual(model.resultsChart.labels, ["Matchday 1", "Unknown matchday"]);
   assert.deepEqual(model.resultsChart.datasets.map((item) => item.data), [[3, 2], [1, 2], [1, 1], [0, 1]]);
   assert.match(model.resultsSummary, /5 home wins, 3 draws, 2 away wins/i);
+  assert.equal(
+    model.resultsAccessibleDescription,
+    "Matchday 1: Home wins 3, Draws 1, Away wins 1. Unknown matchday: Home wins 2, Draws 2, Away wins 1, Unknown results 1.",
+  );
   assert.deepEqual(model.tableRows[3], ["Average goals per completed match", "2.50"]);
   assert.deepEqual(model.tableRows[4], ["Recorded attendance", "Not available"]);
-  assert.deepEqual(model.goalsChart.labels, ["Matchday 1", "Matchday 2", "Matchday 3"]);
-  assert.deepEqual(model.goalsChart.datasets[0].data, [0, 3, null]);
-  assert.deepEqual(model.goalRows.map((row) => row.status), ["Complete", "Partial", "Unavailable", "Complete"]);
-  assert.equal(model.goalRows[3].label, "Unknown matchday");
+  assert.deepEqual(model.goalsChart.labels, ["Matchday 1", "Matchday 2", "Unknown matchday"]);
+  assert.deepEqual(model.goalsChart.datasets.map((dataset) => dataset.label), ["Home goals", "Away goals"]);
+  assert.deepEqual(
+    model.goalsChart.datasets.map((dataset) => dataset.backgroundColor),
+    ["#2563a6", "#28704a"],
+  );
+  assert.deepEqual(model.goalsChart.datasets.map((dataset) => dataset.data), [[0, 2, 1], [0, 1, 1]]);
+  assert.equal(
+    model.goalsAccessibleDescription,
+    "Matchday 1: Home goals 0, Away goals 0. Matchday 2: Home goals 2, Away goals 1. Unknown matchday: Home goals 1, Away goals 1.",
+  );
+  assert.equal(model.incompleteGoalMatches, 2);
 });
 
 test("rejects invalid matchday filter values instead of silently coercing them", () => {
@@ -63,6 +75,9 @@ test("produces an empty matchday chart and zero summary for no completed results
     averageGoalsPerMatch: null, attendance: null, resultsByMatchday: [], goalsByMatchday: [],
   });
   assert.deepEqual(model.resultsChart.labels, []);
+  assert.equal(model.resultsAccessibleDescription, "No completed match results are available.");
   assert.match(model.resultsSummary, /0 home wins, 0 draws, 0 away wins/);
   assert.deepEqual(model.goalsChart.labels, []);
+  assert.deepEqual(model.goalsChart.datasets.map((dataset) => dataset.data), [[], []]);
+  assert.equal(model.goalsAccessibleDescription, "No completed matchday goals with complete scores.");
 });

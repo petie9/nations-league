@@ -60,7 +60,7 @@ test("renders the initial dashboard under 3 seconds and filters under 1 second",
   const page = await browser.newPage();
   const renderStartedAt = performance.now();
   await page.goto(`http://127.0.0.1:${server.address().port}/`, { waitUntil: "domcontentloaded" });
-  await page.locator("#overview-results-table table").waitFor();
+  await page.locator(".view-overview canvas[data-chart-type=line][aria-description]").waitFor();
   await page.locator("canvas").first().waitFor();
   const renderDuration = performance.now() - renderStartedAt;
   assert.ok(renderDuration < 3000, `initial dashboard render took ${renderDuration.toFixed(1)} ms`);

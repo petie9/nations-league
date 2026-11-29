@@ -2,22 +2,40 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { openDashboard } from "./browserFixture.mjs";
 
-test("keeps Overview results accessible without bar charts at desktop and mobile sizes", async (t) => {
+test("removes team-goal UI and keeps shared Overview filters available", async (t) => {
   const { page } = await openDashboard(t);
   await page.locator("#team-results-data table").waitFor();
+  assert.equal(await page.getByRole("heading", { name: "Goals by team", exact: true }).count(), 0);
+  assert.equal(await page.locator("#overview-team-goals-chart").count(), 0);
+  assert.equal(await page.locator("#overview-team-goals-data").count(), 0);
+  const overviewForm = page.getByRole("form", { name: "Filter tournament data" });
+  assert.equal(await overviewForm.count(), 1);
   for (const viewport of [{ width: 1200, height: 600 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
-    assert.equal(await page.locator(".view-overview canvas[data-chart-type=bar]").count(), 0);
+    assert.equal(await page.locator(".view-overview canvas[data-chart-type=bar]").count(), 1);
+    assert.equal(await page.locator(".view-overview canvas[data-chart-type=treemap]").count(), 0);
     assert.equal(await page.locator(".view-team-comparison canvas[data-chart-type=doughnut]").count(), 2);
     assert.match(await page.locator("#team-results-data").innerText(), /Wins/i);
     assert.match(await page.locator("#team-results-data").innerText(), /Home/i);
     assert.match(await page.locator("#team-results-data").innerText(), /Away/i);
-    assert.ok(await page.locator("#overview-results-table table").count());
+    assert.equal(await page.locator("#overview-results-table table").count(), 0);
+    assert.equal(await page.locator(".view-overview canvas[data-chart-type=line]").count(), 1);
+    assert.ok((await page.locator(".results-summary").innerText()).length > 0);
+    const totalsPanel = page.getByRole("heading", { name: "Tournament totals", exact: true }).locator("..");
+    assert.equal(await totalsPanel.locator("table").count(), 1);
+    assert.match(await totalsPanel.locator("table").innerText(), /Tournament overview metrics/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    await overviewForm.getByLabel("Matchday").fill("99");
+    await overviewForm.getByRole("button", { name: "Apply filters" }).click();
+    await page.getByText("No completed matchday goals with complete scores.").waitFor();
+    assert.equal(await page.locator(".view-overview canvas[data-chart-type=treemap]").count(), 0);
+    await overviewForm.getByRole("button", { name: "Clear", exact: true }).click();
     const form = page.getByRole("form", { name: "Filter team results" });
     await form.getByLabel("Matchday").fill("99");
     await form.getByRole("button", { name: "Apply filters" }).click();
     await page.getByText("No completed home matches match the selected filters.").waitFor();
-    assert.equal(await page.locator(".view-overview canvas[data-chart-type=bar]").count(), 0);
+    assert.equal(await page.locator(".view-overview canvas[data-chart-type=bar]").count(), 1);
+    assert.equal(await page.locator(".view-overview canvas[data-chart-type=treemap]").count(), 0);
     await form.getByRole("button", { name: "Clear", exact: true }).click();
     await page.locator("#team-results-data table").waitFor();
   }

@@ -84,11 +84,12 @@ the API runs on a separate host.
 - Matchday positions are reconstructed from completed results using points,
   goal difference, goals scored, and team name. They are labeled as
   reconstructions rather than official historical snapshots.
-- Overview combines matchday goal and outcome trends and tournament totals
-  with home/away result doughnuts. Goal subtotals mark incomplete scores;
-  unknown matchdays are listed separately. Exact values are available in
-  accessible details. Tournament and team-result filters are independent.
-  Player comparison retains original values in an accessible table.
+- Overview shows stacked home/away goal columns by matchday with filtered
+  counts drawn inside each segment, plus completed-match results and
+  Tournament totals. The Goals by team section and the separate matchday-goal
+  and results data tables are not displayed. Unknown matchdays remain visible,
+  and incomplete scores are disclosed rather than counted. Tournament and team-result filters are independent. Player
+  comparison retains original values in an accessible table.
 - Team travel uses all completed matches, independent of filters. It sums
   great-circle distances between consecutive venues using approximate
   host-city coordinates, not actual routes or stadium locations. Missing

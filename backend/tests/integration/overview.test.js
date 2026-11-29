@@ -38,7 +38,11 @@ test("serves filtered overview and standings with the OpenAPI response shapes", 
     { matchday: 1, homeWins: 1, draws: 0, awayWins: 0, unknownResults: 0 },
   ]);
   assert.deepEqual(overview.data.goalsByMatchday, [
-    { matchday: 1, goals: 2, scoredMatches: 1, missingScoreMatches: 0 },
+    { matchday: 1, goals: 2, homeGoals: 2, awayGoals: 0, scoredMatches: 1, missingScoreMatches: 0 },
+  ]);
+  assert.deepEqual(overview.data.teamGoals, [
+    { leagueName: "League A", team: { teamId: 1, teamName: "England", teamCode: "ENG" }, goals: 2 },
+    { leagueName: "League A", team: { teamId: 2, teamName: "France", teamCode: "FRA" }, goals: 0 },
   ]);
 
   const standingsResponse = await fetch(`${baseUrl}/standings?league=League%20A&group=Group%20A1`);
@@ -60,8 +64,12 @@ test("returns unknown matchday and result buckets without counting upcoming matc
     { matchday: null, homeWins: 0, draws: 0, awayWins: 0, unknownResults: 1 },
   ]);
   assert.deepEqual(data.goalsByMatchday, [
-    { matchday: 1, goals: 2, scoredMatches: 1, missingScoreMatches: 0 },
-    { matchday: null, goals: null, scoredMatches: 0, missingScoreMatches: 1 },
+    { matchday: 1, goals: 2, homeGoals: 2, awayGoals: 0, scoredMatches: 1, missingScoreMatches: 0 },
+    { matchday: null, goals: null, homeGoals: null, awayGoals: null, scoredMatches: 0, missingScoreMatches: 1 },
+  ]);
+  assert.deepEqual(data.teamGoals, [
+    { leagueName: "League A", team: { teamId: 1, teamName: "England", teamCode: "ENG" }, goals: 2 },
+    { leagueName: "League A", team: { teamId: 2, teamName: "France", teamCode: "FRA" }, goals: 0 },
   ]);
 });
 
