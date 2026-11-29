@@ -672,6 +672,26 @@ select:focus-visible {
   height: 24rem;
 }
 
+.player-percentile-chart-wrap {
+  height: 24rem;
+  margin-top: 1rem;
+}
+
+.player-stat-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.player-stat-chart-wrap {
+  min-width: 0;
+  height: 12rem;
+  padding: 0.5rem;
+  border: 1px solid #e1e4e7;
+  border-radius: 0.4rem;
+}
+
 .data-note {
   padding: 0.8rem 1rem;
   border-left: 4px solid #aeb4b9;
@@ -895,6 +915,10 @@ tbody tr:hover {
   }
 
   .player-comparison-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .player-stat-chart-grid {
     grid-template-columns: 1fr;
   }
 
