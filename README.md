@@ -12,8 +12,11 @@ npm install
 npm run data:import
 ```
 
-The import creates or refreshes the local database from the archive. Start the
-API and frontend in separate terminals:
+The import creates or refreshes the local database from the archive. Rows in
+the summary, match and standings files with missing or invalid primary IDs are
+skipped and listed in the import report; the original CSV files are unchanged.
+Invalid references and other errors still stop the import. Start the API and
+frontend in separate terminals:
 
 ```powershell
 # Terminal 1

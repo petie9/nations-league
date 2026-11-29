@@ -19,6 +19,9 @@ export function formatImportReport(report) {
     lines.push(
       `  ${fileName}: ${counts.accepted}/${counts.rows} accepted, ${counts.skipped} skipped, ${counts.rejected} rejected`,
     );
+    for (const skippedRow of counts.skippedRows || []) {
+      lines.push(`    row ${skippedRow.row}: ${skippedRow.reason}`);
+    }
   }
   return lines.join("\n");
 }

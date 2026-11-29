@@ -64,11 +64,29 @@ function rowError(fileName, rowNumber, callback) {
   }
 }
 
-function sourceRows(archiveDir, fileName, requiredColumns) {
-  const rows = parseCsvFile(path.join(archiveDir, fileName), { requiredColumns });
+function sourceRows(archiveDir, fileName, requiredColumns, idColumn) {
+  const source = parseCsvFile(path.join(archiveDir, fileName), { requiredColumns });
+  const rows = [];
+  const rowNumbers = [];
+  const report = { rows: source.length, accepted: 0, skipped: 0, rejected: 0 };
+  source.forEach((row, index) => {
+    try {
+      normalizeIdentifier(row[idColumn], idColumn);
+    } catch (error) {
+      if (!(error instanceof CsvDataError)) throw error;
+      report.skipped += 1;
+      if (!report.skippedRows) report.skippedRows = [];
+      report.skippedRows.push({ row: index + 2, reason: error.message });
+      return;
+    }
+    rows.push(row);
+    rowNumbers.push(index + 2);
+    report.accepted += 1;
+  });
   return {
     rows,
-    report: { rows: rows.length, accepted: rows.length, skipped: 0, rejected: 0 },
+    rowNumbers,
+    report,
   };
 }
 
@@ -121,6 +139,9 @@ function readMatch(row, fileName, rowNumber, teamIds, source) {
 
     const homeScore = parseInteger(row.home_score, "home_score");
     const awayScore = parseInteger(row.away_score, "away_score");
+    if ((homeScore !== null && homeScore < 0) || (awayScore !== null && awayScore < 0)) {
+      throw new CsvDataError("Match scores cannot be negative.");
+    }
     const result = normalizeEnum(row.result, ["HOME_WIN", "AWAY_WIN", "DRAW"], "result", {
       required: status === "FINISHED",
     });
@@ -174,14 +195,15 @@ function readMatch(row, fileName, rowNumber, teamIds, source) {
   });
 }
 
-function readUniqueSourceRows({ fileName, rows, idColumn, converter }) {
+function readUniqueSourceRows({ fileName, rows, rowNumbers, idColumn, converter }) {
   const values = [];
   const ids = new Set();
   rows.forEach((row, index) => {
-    const value = rowError(fileName, index + 2, () => converter(row, index + 2));
+    const rowNumber = rowNumbers[index];
+    const value = rowError(fileName, rowNumber, () => converter(row, rowNumber));
     const id = value[idColumn];
     if (ids.has(id)) {
-      throw new CsvDataError(`${fileName} row ${index + 2}: duplicate ${idColumn} ${id}.`);
+      throw new CsvDataError(`${fileName} row ${rowNumber}: duplicate ${idColumn} ${id}.`);
     }
     ids.add(id);
     values.push(value);
@@ -221,11 +243,11 @@ function createVenueLocation(venue, locations) {
 }
 
 function prepareSources(archiveDir) {
-  const matches = sourceRows(archiveDir, "matches.csv", MATCH_COLUMNS);
-  const finishedMatches = sourceRows(archiveDir, "finished_matches.csv", FINISHED_COLUMNS);
-  const standings = sourceRows(archiveDir, "group_standings.csv", STANDING_COLUMNS);
-  const teams = sourceRows(archiveDir, "teams_summary.csv", TEAM_COLUMNS);
-  const players = sourceRows(archiveDir, "players_summary.csv", PLAYER_COLUMNS);
+  const matches = sourceRows(archiveDir, "matches.csv", MATCH_COLUMNS, "match_id");
+  const finishedMatches = sourceRows(archiveDir, "finished_matches.csv", FINISHED_COLUMNS, "match_id");
+  const standings = sourceRows(archiveDir, "group_standings.csv", STANDING_COLUMNS, "team_id");
+  const teams = sourceRows(archiveDir, "teams_summary.csv", TEAM_COLUMNS, "team_id");
+  const players = sourceRows(archiveDir, "players_summary.csv", PLAYER_COLUMNS, "player_id");
   const teamCategories = categorySourceReport(archiveDir, "teams_latest.csv", "team_id");
   const playerCategories = categorySourceReport(archiveDir, "players_latest.csv", "player_id");
   return {
@@ -261,6 +283,7 @@ export function importArchive({ database, archiveDir, locations = {} }) {
   const teams = readUniqueSourceRows({
     fileName: "teams_summary.csv",
     rows: sources.teams.rows,
+    rowNumbers: sources.teams.rowNumbers,
     idColumn: "teamId",
     converter: (row, rowNumber) => rowError("teams_summary.csv", rowNumber, () => ({
       teamId: normalizeIdentifier(row.team_id, "team_id"),
@@ -274,6 +297,7 @@ export function importArchive({ database, archiveDir, locations = {} }) {
   const players = readUniqueSourceRows({
     fileName: "players_summary.csv",
     rows: sources.players.rows,
+    rowNumbers: sources.players.rowNumbers,
     idColumn: "playerId",
     converter: (row, rowNumber) => rowError("players_summary.csv", rowNumber, () => {
       const teamId = normalizeIdentifier(row.team_id, "team_id");
@@ -291,7 +315,7 @@ export function importArchive({ database, archiveDir, locations = {} }) {
     }),
   });
   const standings = sources.standings.rows.map((row, index) =>
-    rowError("group_standings.csv", index + 2, () => {
+    rowError("group_standings.csv", sources.standings.rowNumbers[index], () => {
       const teamId = normalizeIdentifier(row.team_id, "team_id");
       if (!teamIds.has(teamId)) {
         throw new CsvDataError(`team_id ${teamId} does not match an imported team.`);
@@ -316,12 +340,14 @@ export function importArchive({ database, archiveDir, locations = {} }) {
   const schedule = readUniqueSourceRows({
     fileName: "matches.csv",
     rows: sources.matches.rows,
+    rowNumbers: sources.matches.rowNumbers,
     idColumn: "matchId",
     converter: (row, rowNumber) => readMatch(row, "matches.csv", rowNumber, teamIds, "schedule"),
   });
   const finished = readUniqueSourceRows({
     fileName: "finished_matches.csv",
     rows: sources.finishedMatches.rows,
+    rowNumbers: sources.finishedMatches.rowNumbers,
     idColumn: "matchId",
     converter: (row, rowNumber) => {
       const match = readMatch(row, "finished_matches.csv", rowNumber, teamIds, "finished");
