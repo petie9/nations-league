@@ -32,7 +32,9 @@ export function getOverview(database, filters = {}) {
     GROUP BY m.matchday
     ORDER BY m.matchday IS NULL, m.matchday
   `).all(...completed.values);
-  const teamGoalsWhere = `${completed.sql}${completed.sql ? " AND" : " WHERE"} m.home_score IS NOT NULL AND m.away_score IS NOT NULL`;
+  const allCompleted = buildMatchFilter({ status: "FINISHED" });
+  const teamGoalsWhere = `${allCompleted.sql}${allCompleted.sql ? " AND" : " WHERE"} m.home_score IS NOT NULL AND m.away_score IS NOT NULL`;
+  const filteredTeamGoalsWhere = `${completed.sql}${completed.sql ? " AND" : " WHERE"} m.home_score IS NOT NULL AND m.away_score IS NOT NULL`;
   const teamGoals = database.prepare(`
     SELECT m.league_name, t.team_id, t.team_name, t.team_code,
       SUM(CASE WHEN m.home_team_id = t.team_id THEN m.home_score ELSE m.away_score END) AS goals
@@ -41,13 +43,13 @@ export function getOverview(database, filters = {}) {
     ${teamGoalsWhere}
     GROUP BY m.league_name, t.team_id, t.team_name, t.team_code
     ORDER BY m.league_name, t.team_name, t.team_id
-  `).all(...completed.values);
+  `).all(...allCompleted.values);
   const teamGoalsByMatchday = database.prepare(`
     SELECT m.matchday, t.team_id, t.team_name, t.team_code,
       SUM(CASE WHEN m.home_team_id = t.team_id THEN m.home_score ELSE m.away_score END) AS goals
     FROM matches m
     JOIN teams t ON t.team_id = m.home_team_id OR t.team_id = m.away_team_id
-    ${teamGoalsWhere}
+    ${filteredTeamGoalsWhere}
     GROUP BY m.matchday, t.team_id, t.team_name, t.team_code
     ORDER BY m.matchday IS NULL, m.matchday, t.team_name, t.team_id
   `).all(...completed.values);

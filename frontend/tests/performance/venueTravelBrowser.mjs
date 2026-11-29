@@ -161,6 +161,7 @@ test("shows all Ukraine and Hungary journey rows including the final zero leg", 
   await page.locator(".travel-details summary").click();
   let rows = page.locator(".travel-table tbody tr");
   assert.equal(await rows.count(), 3);
+  assert.doesNotMatch(await page.locator(".travel-table").innerText(), /\[match \d+\]/);
   let lastCells = await rows.last().locator("td").allTextContents();
   assert.match(lastCells[0], /2026-10-02/);
   assert.match(lastCells[0], /Štadión Antona Malatinského/);
@@ -173,6 +174,7 @@ test("shows all Ukraine and Hungary journey rows including the final zero leg", 
   await page.locator(".travel-details summary").click();
   rows = page.locator(".travel-table tbody tr");
   assert.equal(await rows.count(), 3);
+  assert.doesNotMatch(await page.locator(".travel-table").innerText(), /\[match \d+\]/);
   assert.deepEqual(
     await page.locator(".travel-table tbody tr td:nth-child(3)").allTextContents(),
     ["1902.4 km", "1902.4 km", "145.9 km"],

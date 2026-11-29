@@ -71,7 +71,7 @@ paths:
                           $ref: "#/components/schemas/MatchdayGoals"
                       teamGoals:
                         type: array
-                        description: Filtered team goal totals from completed matches with both scores present.
+                        description: Full-archive team goal totals from completed matches with both scores present; not narrowed by Overview filters.
                         items:
                           $ref: "#/components/schemas/TeamGoalTotal"
                       teamGoalsByMatchday:

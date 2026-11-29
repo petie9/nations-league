@@ -20,6 +20,9 @@ test("provides readable zero, unknown and partial journey details", () => {
   assert.match(model.legs[1].distanceLabel, /unavailable/i);
   assert.match(model.legs[0].from, /A/);
   assert.match(model.legs[1].to, /unavailable/i);
+  assert.match(model.blocks[0], /2026-09-01: A/);
+  assert.doesNotMatch([...model.blocks, ...model.legs.flatMap(({ from, to }) => [from, to])].join(" "), /\[match \d+\]/);
+  assert.deepEqual(model.stops.map(({ matchId }) => matchId), [1, 2, 3]);
 });
 
 test("labels unordered blocks and no measurable journey", () => {
@@ -34,6 +37,7 @@ test("labels unordered blocks and no measurable journey", () => {
   assert.match(model.summary, /unavailable/i);
   assert.match(model.legs[0].distanceLabel, /order/i);
   assert.match(model.legs[0].from, /unordered/i);
+  assert.doesNotMatch([...model.blocks, ...model.legs.flatMap(({ from, to }) => [from, to])].join(" "), /\[match \d+\]/);
 });
 
 test("builds map geometry only for known ordered legs, retaining zero and overlapping legs", () => {

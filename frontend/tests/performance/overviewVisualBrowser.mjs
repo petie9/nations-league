@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { openDashboard } from "./browserFixture.mjs";
 
-test("renders individual team goals and keeps shared Overview filters available", async (t) => {
+test("renders overall team goals independently of shared Overview filters", async (t) => {
   const { page, database } = await openDashboard(t);
   const nextMatchId = database.prepare(
     "SELECT COALESCE(MAX(match_id), 0) + 1 AS nextId FROM matches",
@@ -61,6 +61,10 @@ test("renders individual team goals and keeps shared Overview filters available"
   assert.equal(await page.locator("#overview-team-goals-chart [data-league]").count(), 0);
   const overviewForm = page.getByRole("form", { name: "Filter tournament data" });
   assert.equal(await overviewForm.count(), 1);
+  assert.equal(await overviewForm.evaluate((form) => {
+    const goalsPanel = document.querySelector("#overview-team-goals-chart").closest(".panel");
+    return Boolean(goalsPanel.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING);
+  }), true);
   for (const viewport of [{ width: 1200, height: 600 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
     assert.equal(await page.locator(".view-overview canvas[data-chart-type=bar]").count(), 1);
@@ -85,7 +89,16 @@ test("renders individual team goals and keeps shared Overview filters available"
     await overviewForm.getByLabel("Matchday").fill("99");
     await overviewForm.getByRole("button", { name: "Apply filters" }).click();
     await page.getByText("No completed matchday goals with complete scores.").waitFor();
-    assert.equal(await page.locator("#overview-team-goals-chart .team-goal-cell").count(), 0);
+    assert.equal(await page.locator("#overview-team-goals-chart .team-goal-cell").count(), expectedPositive.length);
+    const filteredCells = await page.locator("#overview-team-goals-chart .team-goal-cell").evaluateAll((nodes) => (
+      nodes.map((node) => ({
+        teamId: Number(node.dataset.teamId),
+        goals: Number(node.dataset.goals),
+      })).sort((left, right) => left.teamId - right.teamId)
+    ));
+    assert.deepEqual(filteredCells, [...expectedPositive].sort((left, right) => left.teamId - right.teamId).map(
+      ({ teamId, goals }) => ({ teamId, goals }),
+    ));
     assert.equal(await page.locator("#overview-team-goals-data table").count(), 0);
     assert.equal(await page.locator("#overview-team-goals-streamgraph-data table").count(), 0);
     assert.equal(await page.getByRole("heading", { name: "Goals across matchdays", exact: true }).count(), 0);

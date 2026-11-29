@@ -54,10 +54,10 @@ export async function renderOverviewView(container, { signal } = {}) {
   goalsPanel.append(goalsNote, goalsWrap, goalsTable);
   const teamHost = createElement("div", "overview-team-host");
   section.append(
+    teamGoalsPanel,
     createElement("h2", "filter-heading", "Tournament filters"),
     filterHost,
     status,
-    teamGoalsPanel,
     goalsPanel,
     resultsPanel,
     teamHost,

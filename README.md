@@ -85,7 +85,9 @@ the API runs on a separate host.
   goal difference, goals scored, and team name. They are labeled as
   reconstructions rather than official historical snapshots.
 - Overview shows a country-level Voronoi goal distribution alongside the
-  existing matchday goal and completed-result charts. The treemap sizes
+  existing matchday goal and completed-result charts. Goals by team shows
+  overall totals for all completed matches with known scores; the shared
+  tournament filters remain for the other Overview charts. The treemap sizes
   countries by goals and exposes country totals through chart labels and its
   accessible description. Select a country in Venues to see a streamgraph for
   that country's group; it includes only that group's teams, with exact
@@ -101,7 +103,7 @@ the API runs on a separate host.
   clearly labeled partial total; they are never bridged or counted as zero.
   Select a country in Venues to show its journey locations, selectable legs,
   and total on the map; Journey Details provides the ordered From-To table
-  with dates and exact leg values.
+  with dates and exact leg values, without internal match ID labels.
 - Match-level goal-scoring-method categories are not available in the match
   archive. Player summary goal categories are available separately.
 - The Venues view lets users browse participating countries or type part of a

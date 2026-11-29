@@ -52,6 +52,36 @@ test("serves filtered overview and standings with the OpenAPI response shapes", 
   assert.equal(standings.data[0].team.teamName, "England");
 });
 
+test("keeps all-team goal totals unfiltered while filtering other Overview data", async (t) => {
+  const baseUrl = await withApplication(t, (database) => database.exec(`
+    INSERT INTO matches (match_id, status, kickoff_date, matchday, league_name, group_name,
+      home_team_id, away_team_id, home_score, away_score, result)
+    VALUES (3, 'FINISHED', '2026-09-25', 2, 'League B', 'Group B1', 1, 2, 4, 1, 'HOME_WIN'),
+      (4, 'FINISHED', '2026-09-26', 2, 'League B', 'Group B1', 1, 2, 5, NULL, 'HOME_WIN'),
+      (5, 'UPCOMING', '2026-09-27', 2, 'League B', 'Group B1', 1, 2, NULL, NULL, NULL);
+  `));
+  const response = await fetch(
+    `${baseUrl}/overview?league=League%20A&group=Group%20A1&matchday=1&dateFrom=2026-09-24&dateTo=2026-09-24`,
+  );
+  const { data } = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(data.completedMatches, 1);
+  assert.deepEqual(data.goalsByMatchday, [
+    { matchday: 1, goals: 2, homeGoals: 2, awayGoals: 0, scoredMatches: 1, missingScoreMatches: 0 },
+  ]);
+  assert.deepEqual(data.teamGoals, [
+    { leagueName: "League A", team: { teamId: 1, teamName: "England", teamCode: "ENG" }, goals: 2 },
+    { leagueName: "League A", team: { teamId: 2, teamName: "France", teamCode: "FRA" }, goals: 0 },
+    { leagueName: "League B", team: { teamId: 1, teamName: "England", teamCode: "ENG" }, goals: 4 },
+    { leagueName: "League B", team: { teamId: 2, teamName: "France", teamCode: "FRA" }, goals: 1 },
+  ]);
+  assert.deepEqual(data.teamGoalsByMatchday, [
+    { matchday: 1, team: { teamId: 1, teamName: "England", teamCode: "ENG" }, goals: 2 },
+    { matchday: 1, team: { teamId: 2, teamName: "France", teamCode: "FRA" }, goals: 0 },
+  ]);
+});
+
 test("returns unknown matchday and result buckets without counting upcoming matches", async (t) => {
   const baseUrl = await withApplication(t, (database) => database.exec(`
     INSERT INTO matches (match_id, status, kickoff_date, matchday, league_name, home_team_id, away_team_id, result)

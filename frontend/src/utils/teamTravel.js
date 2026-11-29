@@ -2,7 +2,7 @@ function blockLabel(block) {
   const matches = block.matches.map((match) => {
     const venue = match.venue?.stadiumName || "Venue unavailable";
     const place = [match.venue?.city, match.venue?.countryCode].filter(Boolean).join(", ");
-    return `${match.kickoffDate}: ${venue}${place ? ` (${place})` : ""} [match ${match.matchId}]`;
+    return `${match.kickoffDate}: ${venue}${place ? ` (${place})` : ""}`;
   }).join("; ");
   return block.ordered ? matches : `Unordered matches: ${matches}`;
 }
