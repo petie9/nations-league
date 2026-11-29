@@ -55,11 +55,11 @@ export async function renderOverviewView(container, { signal } = {}) {
   goalsTable.id = "overview-goals-data";
   goalsPanel.append(goalsNote, goalsWrap, goalsTable);
   section.append(
-    scatterPanel,
     teamGoalsPanel,
     status,
     goalsPanel,
     resultsPanel,
+    scatterPanel,
   );
   container.replaceChildren(section);
 
@@ -94,7 +94,7 @@ export async function renderOverviewView(container, { signal } = {}) {
       const { data } = await getTeamAttemptsGoals();
       if (!active || version !== loadVersion) return;
       const model = createTeamAttemptsGoalsModel(data);
-      scatterScope.textContent = `${data.scope}. ${model.excludedTeams} teams excluded.`;
+      scatterScope.textContent = model.excludedTeams ? `${model.excludedTeams} teams excluded.` : "";
       scatterStatus.textContent = model.points.length ? "" : "No eligible team statistics are available.";
       if (model.points.length) cleanupScatter = renderTeamAttemptsGoalsScatter(scatterHost, model);
     } catch (error) {

@@ -1,5 +1,6 @@
 const SVG_NS = "http://www.w3.org/2000/svg";
 const bounds = { left: 72, right: 680, top: 28, bottom: 300 };
+const targetRadius = 20;
 
 function svgElement(tag, attributes = {}, text) {
   const element = document.createElementNS(SVG_NS, tag);
@@ -10,8 +11,10 @@ function svgElement(tag, attributes = {}, text) {
 
 function closestRegion(point, positions) {
   let polygon = [
-    { x: 42, y: 4 }, { x: 710, y: 4 },
-    { x: 710, y: 330 }, { x: 42, y: 330 },
+    { x: point.x - targetRadius, y: point.y - targetRadius },
+    { x: point.x + targetRadius, y: point.y - targetRadius },
+    { x: point.x + targetRadius, y: point.y + targetRadius },
+    { x: point.x - targetRadius, y: point.y + targetRadius },
   ];
   for (const other of positions) {
     if (other === point) continue;
@@ -77,7 +80,8 @@ export function renderTeamAttemptsGoalsScatter(host, model) {
   const details = document.createElement("div");
   details.className = "attempts-goals-details";
   details.setAttribute("aria-live", "polite");
-  details.textContent = "Select or focus a point to see team details.";
+  details.setAttribute("tabindex", "0");
+  details.hidden = true;
   const positionsByCoordinate = new Map();
   for (const group of model.groups) {
     const pointX = x(group.attempts);
@@ -89,50 +93,112 @@ export function renderTeamAttemptsGoalsScatter(host, model) {
     positionsByCoordinate.get(key).teams.push(...group.teams);
   }
   const positions = [...positionsByCoordinate.values()];
+  const focusRing = svgElement("circle", {
+    class: "attempts-goals-focus-ring", r: 10, "aria-hidden": "true",
+  });
+  let activePosition;
+  const positionDetails = () => {
+    if (details.hidden || !activePosition) return;
+    const matrix = svg.getScreenCTM();
+    const hostRect = host.getBoundingClientRect();
+    const detailRect = details.getBoundingClientRect();
+    const point = new DOMPoint(activePosition.x, activePosition.y).matrixTransform(matrix);
+    const left = point.x - hostRect.left;
+    const top = point.y - hostRect.top;
+    const x = Math.max(0, Math.min(hostRect.width - detailRect.width, left + 12));
+    const above = top - detailRect.height - 12;
+    const y = above >= 0 ? above : Math.min(hostRect.height - detailRect.height, top + 12);
+    details.style.left = `${x}px`;
+    details.style.top = `${Math.max(0, y)}px`;
+  };
   for (const position of positions) {
-    const description = position.teams.map((point) => (
+    position.description = position.teams.map((point) => (
       `${point.team.teamName}: ${point.attempts} attempts, ${point.goals} goals`
     ));
-    for (const point of position.teams) {
-      svg.append(svgElement("circle", {
-        cx: x(point.attempts), cy: y(point.goals), r: 6,
-        class: "attempts-goals-point", "data-team-id": point.team.teamId, "aria-hidden": "true",
-      }));
-    }
-    if (position.teams.length > 1) {
-      const nearRight = position.x > bounds.right - 30;
-      svg.append(svgElement("text", {
-        x: position.x + (nearRight ? -10 : 10),
-        y: Math.max(bounds.top + 18, position.y - 9),
-        "text-anchor": nearRight ? "end" : "start",
-        class: "scatter-count", "aria-hidden": "true",
-      }, position.teams.length));
-    }
+  }
+  for (const position of positions) {
+    const description = position.description;
+    const shared = position.teams.length > 1;
+    const marker = svgElement("circle", {
+      cx: position.x, cy: position.y, r: 6,
+      class: `attempts-goals-point${shared ? " is-shared" : ""}`,
+      "data-team-ids": position.teams.map((point) => point.team.teamId).join(" "),
+      "aria-hidden": "true",
+    });
+    svg.append(marker);
     const target = svgElement("polygon", {
       points: closestRegion(position, positions), class: "attempts-goals-target",
       "data-team-ids": position.teams.map((point) => point.team.teamId).join(","),
-      tabindex: 0, role: "button", "aria-label": description.join("; "),
+      tabindex: 0, role: "button",
+      "aria-label": `${shared ? `Shared position, ${position.teams.length} teams` : "One team"}: ${description.join("; ")}`,
     });
-    const show = () => {
+    const show = (nearby, mode) => {
       const list = document.createElement("ul");
-      for (const text of description) {
-        const item = document.createElement("li");
-        item.textContent = text;
-        list.append(item);
+      for (const other of nearby) {
+        for (const text of other.description) {
+          const item = document.createElement("li");
+          item.textContent = text;
+          list.append(item);
+        }
       }
       details.replaceChildren(list);
+      details.hidden = false;
+      details.dataset.mode = mode;
+      activePosition = position;
+      positionDetails();
     };
-    target.addEventListener("pointerenter", show);
-    target.addEventListener("focus", show);
-    target.addEventListener("click", show);
+    const showNearby = () => {
+      return positions.filter((other) => (
+        Math.hypot(other.x - position.x, other.y - position.y) <= targetRadius
+      ));
+    };
+    target.addEventListener("pointerenter", (event) => {
+      if (event.pointerType !== "touch") show(showNearby(), "pointer");
+    });
+    target.addEventListener("focus", () => {
+      focusRing.setAttribute("cx", position.x);
+      focusRing.setAttribute("cy", position.y);
+      focusRing.classList.add("is-visible");
+      show([position], "focus");
+    });
+    target.addEventListener("blur", () => focusRing.classList.remove("is-visible"));
+    target.addEventListener("click", (event) => {
+      show(showNearby(), event.pointerType === "touch" ? "touch" : "pointer");
+    });
     target.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        show();
+        show([position], "focus");
       }
     });
     svg.append(target);
   }
+  svg.append(focusRing);
   host.replaceChildren(svg, details);
-  return () => host.replaceChildren();
+  const hide = () => { details.hidden = true; };
+  const onPointerLeave = (event) => {
+    if (event.pointerType === "mouse" && details.dataset.mode === "pointer") hide();
+  };
+  const onFocusOut = (event) => {
+    if (details.dataset.mode === "focus" && !host.contains(event.relatedTarget)) hide();
+  };
+  const onKeyDown = (event) => {
+    if (event.key === "Escape") hide();
+  };
+  const dismissOutside = (event) => {
+    if (!host.contains(event.target) || (svg.contains(event.target) && !event.target.classList.contains("attempts-goals-target"))) hide();
+  };
+  host.addEventListener("pointerleave", onPointerLeave);
+  host.addEventListener("focusout", onFocusOut);
+  host.addEventListener("keydown", onKeyDown);
+  document.addEventListener("pointerdown", dismissOutside);
+  window.addEventListener("resize", positionDetails);
+  return () => {
+    host.removeEventListener("pointerleave", onPointerLeave);
+    host.removeEventListener("focusout", onFocusOut);
+    host.removeEventListener("keydown", onKeyDown);
+    document.removeEventListener("pointerdown", dismissOutside);
+    window.removeEventListener("resize", positionDetails);
+    host.replaceChildren();
+  };
 }

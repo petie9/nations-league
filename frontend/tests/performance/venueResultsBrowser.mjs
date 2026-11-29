@@ -13,12 +13,18 @@ test("uses the Venues country picker for both result roles and clears selection"
   assert.equal(await page.getByLabel("National team").count(), 0);
   await page.getByRole("button", { name: "Venues", exact: true }).click();
   const results = page.locator(".view-team-comparison");
-  await results.getByText("Select a country to see its home and away results.").waitFor();
+  await results.getByRole("heading", { name: "Home and away results" }).waitFor();
+  const assertNoRedundantText = async () => {
+    assert.doesNotMatch(await results.innerText(), /Completed results by venue role\./);
+    assert.doesNotMatch(await results.innerText(), /Select a country to see its home and away results\./);
+  };
+  await assertNoRedundantText();
   assert.equal(await page.getByRole("combobox", { name: "Search for a country" }).count(), 1);
   assert.equal(await results.getByLabel("National team").count(), 0);
 
   await chooseCountry(page, "Albania");
   await results.getByText("Albania · completed matches", { exact: true }).waitFor();
+  await assertNoRedundantText();
   assert.equal(await results.locator(".team-role").count(), 2);
 
   await chooseCountry(page, "England");
@@ -26,7 +32,8 @@ test("uses the Venues country picker for both result roles and clears selection"
   assert.doesNotMatch(await results.innerText(), /Albania/);
   const picker = page.getByRole("combobox", { name: "Search for a country" });
   await picker.fill("Eng");
-  await results.getByText("Select a country to see its home and away results.").waitFor();
+  await page.waitForFunction(() => !document.querySelector(".view-team-comparison > .view-status").textContent);
+  await assertNoRedundantText();
   assert.equal(await results.locator("canvas[data-chart-type=doughnut]").count(), 0);
   assert.equal(await results.locator(".team-result-overlay li").count(), 0);
   assert.equal(await results.locator("canvas[aria-description]").count(), 0);
@@ -34,7 +41,8 @@ test("uses the Venues country picker for both result roles and clears selection"
   await chooseCountry(page, "England");
   await results.getByText("England · completed matches", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Clear selection" }).click();
-  await results.getByText("Select a country to see its home and away results.").waitFor();
+  await page.waitForFunction(() => !document.querySelector(".view-team-comparison > .view-status").textContent);
+  await assertNoRedundantText();
   assert.equal(await results.locator("canvas[data-chart-type=doughnut]").count(), 0);
 });
 
@@ -95,7 +103,7 @@ test("clears pending results on selection clear and navigation, and isolates err
     await chooseCountry(page, "England");
     await requestSeen;
     await page.getByRole("button", { name: "Clear selection" }).click();
-    await page.getByText("Select a country to see its home and away results.").waitFor();
+    await page.waitForFunction(() => !document.querySelector(".view-team-comparison > .view-status").textContent);
     const delayed = page.waitForResponse((response) => response.url().includes("/results"));
     release();
     await (await delayed).finished();

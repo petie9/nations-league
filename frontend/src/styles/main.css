@@ -502,7 +502,7 @@ select:focus-visible {
 
 .map-popup-venue {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 0.55rem;
   padding: 0.35rem 0;
@@ -525,12 +525,6 @@ select:focus-visible {
 
 .map-popup-details span {
   color: #626a71;
-  font-size: 0.8rem;
-}
-
-.map-popup-select {
-  min-height: 2.2rem;
-  padding: 0.4rem 0.6rem;
   font-size: 0.8rem;
 }
 
@@ -924,6 +918,7 @@ tbody tr:hover {
 }
 .attempts-goals-host {
   min-width: 0;
+  position: relative;
 }
 
 .attempts-goals-svg {
@@ -950,6 +945,10 @@ tbody tr:hover {
   pointer-events: none;
 }
 
+.attempts-goals-point.is-shared {
+  fill: #14532d;
+}
+
 .attempts-goals-target {
   fill: transparent;
   cursor: pointer;
@@ -957,19 +956,51 @@ tbody tr:hover {
 
 .attempts-goals-target:focus {
   outline: none;
-  stroke: #162f51;
-  stroke-width: 3;
 }
 
-.scatter-count {
-  font-weight: 700;
+.attempts-goals-focus-ring {
+  fill: none;
+  stroke: #162f51;
+  stroke-width: 2;
   pointer-events: none;
+  visibility: hidden;
+}
+
+.attempts-goals-focus-ring.is-visible {
+  visibility: visible;
 }
 
 .attempts-goals-details {
-  min-height: 2em;
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(18rem, 100%);
+  max-height: min(12rem, 75%);
+  overflow: auto;
   overflow-wrap: anywhere;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #cbd5d3;
+  border-radius: 0.4rem;
+  background: white;
+  box-shadow: 0 2px 8px rgb(20 40 59 / 18%);
+  font-size: 0.875rem;
 }
+
+.attempts-goals-details[hidden] {
+  display: none;
+}
+
+.attempts-goals-details ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.attempts-goals-details:focus-visible {
+  outline: 3px solid #2563a6;
+  outline-offset: 2px;
+}
+
 @media (max-width: 760px) {
   .attempts-goals-svg {
     font-size: 30px;

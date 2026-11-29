@@ -99,7 +99,9 @@ the API runs on a separate host.
   in each comparable row; equal or unavailable values are not highlighted.
 - The Overview attempts/goals scatter plot compares aggregate team-statistics
   snapshot totals, not per-match values. Focus, hover or tap a point for exact
-  team values; shared positions list every team. Long axis maxima may be
+  team values in a temporary popup. Dark-green, same-size markers represent
+  shared positions; the popup shows every team, including teams at very close
+  positions. Move away, tap outside, or press Escape to dismiss it. Long axis maxima may be
   abbreviated; an approximation is marked with ≈ and the exact value remains
   accessible. Missing or invalid values are excluded and counted.
 - Team travel uses all completed matches, independent of filters. It sums

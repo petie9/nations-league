@@ -21,12 +21,7 @@ export function renderTeamComparisonView(container) {
   const section = node("section", "view view-team-comparison");
   section.append(node("p", "eyebrow", "Team results"));
   section.append(node("h2", "view-title", "Home and away results"));
-  section.append(node(
-    "p",
-    "view-intro",
-    "Completed results by venue role.",
-  ));
-  const status = node("p", "view-status", "Select a country to see its home and away results.");
+  const status = node("p", "view-status");
   status.setAttribute("role", "status");
   const panel = node("section", "panel");
   panel.append(node("h2", "", "Completed match results by venue role"));
@@ -78,7 +73,7 @@ export function renderTeamComparisonView(container) {
     status.classList.remove("status-error");
     clearResults();
     if (!selectedTeam) {
-      status.textContent = "Select a country to see its home and away results.";
+      status.textContent = "";
       return;
     }
     const teamId = selectedTeam.teamId;

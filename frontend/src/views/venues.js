@@ -56,7 +56,7 @@ function matchItem(match) {
   return item;
 }
 
-function venuePopup(venues, select) {
+function venuePopup(venues) {
   const popup = node("div", "map-popup");
   for (const venue of venues) {
     const viewModel = createVenueMarkerViewModel(venue);
@@ -69,10 +69,7 @@ function venuePopup(venues, select) {
       node("span", "", `Groups: ${viewModel.groupCodes.length ? viewModel.groupCodes.join(", ") : "unavailable"}`),
       node("span", "", viewModel.outcomeSummary),
     );
-    const button = node("button", "map-popup-select", "View matches");
-    button.type = "button";
-    button.addEventListener("click", () => select(venue.venueId));
-    row.append(details, button);
+    row.append(details);
     popup.append(row);
   }
   return popup;
@@ -420,7 +417,7 @@ export async function renderVenuesView(container, { signal } = {}) {
         iconAnchor: null,
       }),
     }).addTo(map);
-    marker.bindPopup(venuePopup(location.venues, select));
+    marker.bindPopup(venuePopup(location.venues));
     for (const venue of location.venues) markers.set(venue.venueId, marker);
   }
 
